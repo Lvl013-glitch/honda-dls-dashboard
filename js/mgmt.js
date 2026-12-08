@@ -1,0 +1,263 @@
+// Management page, for Admins: user tracking, users and PINs, dealers and models shown, what changed, and data upload.
+(() => {
+  'use strict';
+  const APP = window.APP, db = APP.db, TS = APP.TS;
+  const sec = document.getElementById('management');
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach((c) => { if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); });
+    return el;
+  };
+  const when = (t) => { const d = t && t.toDate ? t.toDate() : t ? new Date(t) : null; return d ? d.toLocaleString('en-GB', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—'; };
+  const note = async (action, detail) => { try { await db.collection('changes').add({type: 'admin', action, detail: detail || '', by: APP.profile.user, at: TS()}); } catch (e) { console.warn(e); } };
+  const card = (id, title, hint) => {
+    const body = h('div', {class: 'mg-body'});
+    const d = h('details', {class: 'mg-card', id, open: true}, h('summary', {class: 'mg-sum'}, h('span', {class: 'mg-title', text: title}), hint ? h('span', {class: 'mg-hint', text: hint}) : null), body);
+    return {d, body};
+  };
+  const table = (cols, rows, rowFn) => {
+    const t = h('table', {class: 'dx-table mg-table'});
+    t.append(h('thead', {}, h('tr', {}, cols.map((c) => h('th', {class: c[1] || 'dx-l', text: c[0]})))));
+    const tb = h('tbody'); rows.forEach((r) => tb.append(rowFn(r))); t.append(tb);
+    return h('div', {class: 'dx-scroll mg-scroll'}, t);
+  };
+  const td = (text, cls) => h('td', {class: cls || 'dx-t', text: text == null ? '' : String(text)});
+  const msg = () => h('p', {class: 'ap-msg', hidden: true});
+  const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
+  const tell = (el, text, ok) => { el.textContent = text || ''; el.hidden = !text; el.classList.toggle('ap-ok', !!ok); };
+
+  let built = false;
+  const MGMT = window.MGMT = {open: () => { if (!built) build(); }};
+
+  function build() {
+    built = true;
+    const bar = h('div', {class: 'mg-bar'},
+      h('p', {class: 'mg-lede', text: 'Admin tools. Changes to dealers and models shown apply to every user at their next page load.'}),
+      h('div', {class: 'ap-row'},
+        h('button', {type: 'button', class: 'dx-act', onclick: () => sec.querySelectorAll('details.mg-card').forEach((d) => { d.open = true; })}, '⊕ Expand all'),
+        h('button', {type: 'button', class: 'dx-act', onclick: () => sec.querySelectorAll('details.mg-card').forEach((d) => { d.open = false; })}, '⊖ Collapse all')));
+    sec.replaceChildren(bar);
+    [tracking, users, dealers, models, summary, upload].forEach((f) => sec.append(f()));
+  }
+
+  // ---------- User tracking
+  function tracking() {
+    const c = card('mg-track', 'User tracking', 'Sign-ins with User, IP address and device, newest first');
+    const find = h('input', {type: 'search', class: 'mg-input', placeholder: 'Find user, IP or device'});
+    const out = h('div'), m = msg();
+    let all = [];
+    const draw = () => {
+      const q = find.value.trim().toLowerCase();
+      const rows = all.filter((r) => !q || [r.user, r.name, r.ip, r.device, r.event].join(' ').toLowerCase().includes(q));
+      out.replaceChildren(table([['Time'], ['User'], ['Name'], ['Role'], ['Event'], ['IP address'], ['Device']], rows,
+        (r) => h('tr', {}, td(when(r.at)), td(r.user), td(r.name), td(r.role), td(r.event), td(r.ip || '—'), td(r.device))));
+    };
+    const load = async () => {
+      tell(m, 'Loading…', true);
+      try { const s = await db.collection('logs').orderBy('at', 'desc').limit(500).get(); all = s.docs.map((d) => d.data()); tell(m, many(all.length, 'entry', 'entries') + ' (latest 500).', true); draw(); }
+      catch (e) { tell(m, 'Could not read the log: ' + e.message); }
+    };
+    find.addEventListener('input', draw);
+    c.body.append(h('div', {class: 'ap-row'}, find, h('button', {type: 'button', class: 'dx-act', onclick: load}, 'Refresh')), m, out,
+      h('p', {class: 'mg-foot', text: 'IP address is the public address the browser reports at sign-in (from api.ipify.org); behind a company network many users share one.'}));
+    load();
+    return c.d;
+  }
+
+  // ---------- Users and PIN
+  function users() {
+    const c = card('mg-users', 'Users and PIN', 'Add Members and Admins, change roles, turn access off');
+    const m = msg(), out = h('div');
+    const fUser = h('input', {class: 'mg-input', placeholder: 'User ID', autocapitalize: 'none', spellcheck: 'false'});
+    const fName = h('input', {class: 'mg-input', placeholder: 'Name'});
+    const fRole = h('select', {class: 'dash-select'}, h('option', {value: 'member'}, 'Member'), h('option', {value: 'admin'}, 'Admin'));
+    const fPin = h('input', {class: 'mg-input mg-pin', type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: 'PIN 6 digits', autocomplete: 'new-password'});
+    const load = async () => {
+      try {
+        const s = await db.collection('users').get();
+        const rows = s.docs.map((d) => ({uid: d.id, ...d.data()})).sort((a, b) => String(a.user).localeCompare(String(b.user)));
+        out.replaceChildren(table([['User ID'], ['Name'], ['Role'], ['Access'], ['Added'], ['']], rows, (r) => {
+          const me = r.uid === APP.profile.uid;
+          const role = h('select', {class: 'dash-select', disabled: me}, h('option', {value: 'member'}, 'Member'), h('option', {value: 'admin'}, 'Admin'));
+          role.value = r.role;
+          role.addEventListener('change', async () => { await db.doc('users/' + r.uid).update({role: role.value}); note('Role changed', r.user + ' → ' + role.value); tell(m, r.user + ' is now ' + role.value + '.', true); });
+          const act = h('button', {type: 'button', class: 'dx-act' + (r.active ? '' : ' mg-off'), disabled: me}, r.active ? 'On' : 'Off');
+          act.addEventListener('click', async () => { await db.doc('users/' + r.uid).update({active: !r.active}); note(r.active ? 'Access turned off' : 'Access turned on', r.user); load(); });
+          return h('tr', {}, td(r.user), td(r.name), h('td', {class: 'dx-t'}, role), h('td', {class: 'dx-t'}, act), td(when(r.createdAt)), td(me ? 'You' : ''));
+        }));
+      } catch (e) { tell(m, 'Could not read users: ' + e.message); }
+    };
+    const add = async () => {
+      const u = fUser.value.trim().toLowerCase(), name = fName.value.trim(), pin = fPin.value;
+      if (!APP.validUser(u)) return tell(m, 'User ID: 3–30 letters, digits, dot, dash or underscore.');
+      if (!name) return tell(m, 'Enter a name.');
+      if (!APP.validPin(pin)) return tell(m, 'PIN must be 6 digits.');
+      tell(m, 'Adding…', true);
+      try {
+        // A second Firebase app makes the new account without signing the Admin out.
+        const two = firebase.apps.find((a) => a.name === 'add-user') || firebase.initializeApp(APP.CFG, 'add-user');
+        const cred = await two.auth().createUserWithEmailAndPassword(APP.emailOf(u), pin);
+        await two.auth().signOut();
+        await db.doc('users/' + cred.user.uid).set({user: u, name, role: fRole.value, active: true, createdAt: TS(), createdBy: APP.profile.user});
+        note('User added', u + ' (' + fRole.value + ')');
+        tell(m, 'Added ' + u + '. Give them the User ID and PIN; they can change the PIN after signing in.', true);
+        fUser.value = ''; fName.value = ''; fPin.value = '';
+        load();
+      } catch (e) { tell(m, e.code === 'auth/email-already-in-use' ? 'That User ID is taken. Pick another, or turn the old one back on.' : 'Could not add: ' + e.message); }
+    };
+    c.body.append(h('div', {class: 'ap-row mg-form'}, fUser, fName, fRole, fPin, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: add}, '+ Add user')), m, out,
+      h('p', {class: 'mg-foot', text: 'A forgotten PIN cannot be read back. Turn that User ID off and add a new one, or reset the password in the Firebase console (Authentication). Each user can change their own PIN from Change PIN.'}));
+    load();
+    return c.d;
+  }
+
+  // ---------- Dealers and models shown
+  const saveVis = async (patch, what) => {
+    const ref = db.doc('config/visibility'); const s = await ref.get();
+    const cur = s.exists ? s.data() : {dealers: [], models: []};
+    const next = {dealers: cur.dealers || [], models: cur.models || [], ...patch, at: TS(), by: APP.profile.user};
+    await ref.set(next);
+    APP.applyVisibility(next);
+    note(what.action, what.detail);
+    return next;
+  };
+  const picker = (id, title, hint, rowsFn, keyOf, cols, cellsOf, field, noun) => {
+    const c = card(id, title, hint);
+    const find = h('input', {type: 'search', class: 'mg-input', placeholder: 'Find'});
+    const m = msg(), out = h('div'), count = h('p', {class: 'mg-foot'});
+    let hidden = new Set(), rows = [];
+    const draw = () => {
+      const q = find.value.trim().toLowerCase();
+      const list = rows.filter((r) => !q || cellsOf(r).join(' ').toLowerCase().includes(q));
+      out.replaceChildren(table([['Shown', 'dx-l'], ...cols], list, (r) => {
+        const k = keyOf(r), cb = h('input', {type: 'checkbox'}); cb.checked = !hidden.has(k);
+        cb.addEventListener('change', () => { if (cb.checked) hidden.delete(k); else hidden.add(k); count.textContent = many(hidden.size, noun.slice(0, -1), noun) + ' hidden (not saved yet).'; });
+        return h('tr', {class: hidden.has(k) ? 'mg-hid' : ''}, h('td', {class: 'dx-t'}, cb), ...cellsOf(r).map((v) => td(v)));
+      }));
+      count.textContent = many(hidden.size, noun.slice(0, -1), noun) + ' hidden.';
+    };
+    const save = async () => {
+      try {
+        const before = new Set(APP.hidden[field]);
+        const off = [...hidden].filter((k) => !before.has(k)), on = [...before].filter((k) => !hidden.has(k));
+        await saveVis({[field]: [...hidden]}, {action: title + ' saved', detail: (off.length ? 'Hidden: ' + off.join(', ') : '') + (off.length && on.length ? ' · ' : '') + (on.length ? 'Shown again: ' + on.join(', ') : '') || 'No change'});
+        tell(m, 'Saved. ' + many(hidden.size, noun.slice(0, -1), noun) + ' hidden from every page.', true); draw();
+      } catch (e) { tell(m, 'Could not save: ' + e.message); }
+    };
+    const init = () => {
+      rows = rowsFn(); hidden = new Set(APP.hidden[field]);
+      if (!rows.length) { tell(m, 'Waiting for data…', true); setTimeout(init, 800); return; }
+      tell(m, ''); draw();
+    };
+    find.addEventListener('input', draw);
+    c.body.append(h('div', {class: 'ap-row'}, find,
+      h('button', {type: 'button', class: 'dx-act', onclick: () => { hidden = new Set(); draw(); }}, 'Show all'),
+      h('button', {type: 'button', class: 'dx-act dx-primary', onclick: save}, 'Save')), m, count, out);
+    init();
+    return c.d;
+  };
+  function dealers() {
+    return picker('mg-dealers', 'Dealer management', 'Tick off a dealer to take it out of every page and total; tick it again to bring it back',
+      () => APP.raw.dealers || [], (r) => r.code, [['Code'], ['Dealer'], ['BLK'], ['TR'], ['Province'], ['A/B']], (r) => [r.code, r.name, r.blk, r.tr, r.province, r.grade], 'dealers', 'dealers');
+  }
+  function models() {
+    const rowsFn = () => {
+      const by = new Map();
+      for (const s of APP.raw.skus || []) { const k = s.model_name; if (!k) continue; const o = by.get(k) || {model_name: k, series: s.series_group || s.series, main_category: s.main_category, position: s.position, n: 0}; o.n++; by.set(k, o); }
+      return [...by.values()].sort((a, b) => String(a.series).localeCompare(String(b.series)) || String(a.model_name).localeCompare(String(b.model_name)));
+    };
+    return picker('mg-models', 'Model management', 'Tick off a model name to take all its codes and colors out of every page',
+      rowsFn, (r) => r.model_name, [['Series'], ['Model name'], ['Main category'], ['Position'], ['Codes', 'dx-r']], (r) => [r.series, r.model_name, r.main_category, r.position, r.n], 'models', 'models');
+  }
+
+  // ---------- What changed
+  function summary() {
+    const c = card('mg-summary', 'Summary of changes', 'Each data update compared with the one before it, and every Admin change');
+    const out = h('div'), m = msg();
+    const load = async () => {
+      try {
+        const s = await db.collection('changes').orderBy('at', 'desc').limit(60).get();
+        const list = s.docs.map((d) => d.data());
+        if (!list.length) { out.replaceChildren(h('p', {class: 'mg-foot', text: 'No changes yet.'})); return; }
+        out.replaceChildren(...list.map((x) => x.type === 'data' ? dataCard(x) : h('div', {class: 'mg-chg'},
+          h('p', {class: 'mg-chgt'}, h('b', {text: x.action}), ' · ' + (x.by || '') + ' · ' + when(x.at)), x.detail ? h('p', {class: 'mg-chgd', text: x.detail}) : null)));
+      } catch (e) { tell(m, 'Could not read changes: ' + e.message); }
+    };
+    MGMT.reloadSummary = load;
+    c.body.append(h('div', {class: 'ap-row'}, h('button', {type: 'button', class: 'dx-act', onclick: load}, 'Refresh')), m, out);
+    load();
+    return c.d;
+  }
+  const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
+  const delta = (a, b) => (a == null || b == null ? '' : (b - a >= 0 ? '+' : '') + (b - a).toLocaleString('en-US'));
+  function dataCard(x) {
+    const s = x.summary || {};
+    const li = (label, arr) => (arr && arr.length ? h('li', {}, h('b', {text: label + ' (' + arr.length + '): '}), arr.slice(0, 40).join(', ') + (arr.length > 40 ? ' …' : '')) : null);
+    const tot = s.totals || {};
+    return h('div', {class: 'mg-chg mg-data'},
+      h('p', {class: 'mg-chgt'}, h('b', {text: 'Data update ' + (s.version || '')}), ' · ' + (x.by || '') + ' · ' + when(x.at)),
+      h('p', {class: 'mg-chgd', text: s.first ? 'First upload.' : 'Sales Cube read ' + (s.asofOld || '—') + ' → ' + (s.asofNew || '—') + '. Report month ' + (s.monthOld || '—') + ' → ' + (s.monthNew || '—') + '.'}),
+      s.first ? null : h('div', {class: 'mg-kv'}, ['DLS', 'STK', 'THS', 'W/O NP'].map((k) => {
+        const t = tot[k] || {};
+        return h('div', {class: 'mg-k'}, h('span', {text: k}), h('b', {text: fmt(t.new)}), h('small', {text: delta(t.old, t.new) + ' vs before (' + fmt(t.old) + ')'}));
+      })),
+      h('ul', {class: 'mg-list'}, li('Dealers added', s.dealersAdded), li('Dealers removed', s.dealersRemoved), li('Models added', s.modelsAdded), li('Models removed', s.modelsRemoved), li('Months added', s.monthsAdded),
+        !s.first && !(s.dealersAdded || []).length && !(s.dealersRemoved || []).length && !(s.modelsAdded || []).length && !(s.modelsRemoved || []).length ? h('li', {text: 'Same dealers and models as before.'}) : null));
+  }
+
+  // ---------- Data upload
+  function upload() {
+    const c = card('mg-upload', 'Data update', 'Upload the data package file (DLS Data Vn.json) that comes with each update');
+    const file = h('input', {type: 'file', accept: '.json,application/json', class: 'mg-file'});
+    const m = msg(), bar = h('progress', {class: 'mg-prog', max: '100', value: '0', hidden: true});
+    const go = async () => {
+      const f = file.files && file.files[0];
+      if (!f) return tell(m, 'Choose the package file first.');
+      let pkg;
+      try { pkg = JSON.parse(await f.text()); } catch (e) { return tell(m, 'That file is not a data package.'); }
+      if (!pkg || !pkg.files || !pkg.files.dealers) return tell(m, 'That file is not a data package.');
+      const names = Object.keys(pkg.files);
+      tell(m, 'Comparing with the data now online…', true);
+      const parse = async (b64) => APP.parseCSV(await APP.gunzip(b64));
+      const old = {};
+      for (const n of ['dealers', 'skus', 'months', 'asof']) { try { old[n] = await APP.fetchSet(n); } catch (e) { old[n] = null; } }
+      const nw = {};
+      for (const n of ['dealers', 'skus', 'months', 'asof']) nw[n] = pkg.files[n] ? await parse(pkg.files[n]) : null;
+      const sum = {version: pkg.version || '', builtAt: pkg.builtAt || ''};
+      if (!old.dealers) sum.first = true;
+      else {
+        const dOld = new Map(old.dealers.map((r) => [r.code, r.name])), dNew = new Map(nw.dealers.map((r) => [r.code, r.name]));
+        sum.dealersAdded = [...dNew].filter(([k]) => !dOld.has(k)).map(([k, v]) => k + ' ' + v);
+        sum.dealersRemoved = [...dOld].filter(([k]) => !dNew.has(k)).map(([k, v]) => k + ' ' + v);
+        const mOld = new Set((old.skus || []).map((r) => r.model_name)), mNew = new Set((nw.skus || []).map((r) => r.model_name));
+        sum.modelsAdded = [...mNew].filter((k) => k && !mOld.has(k)); sum.modelsRemoved = [...mOld].filter((k) => k && !mNew.has(k));
+        const yOld = new Set((old.months || []).map((r) => r.ym));
+        sum.monthsAdded = (nw.months || []).map((r) => r.ym).filter((k) => !yOld.has(k));
+        const total = (rows, k) => rows.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+        sum.totals = {DLS: {old: total(old.dealers, 's0'), new: total(nw.dealers, 's0')}, STK: {old: total(old.dealers, 'k0'), new: total(nw.dealers, 'k0')}, THS: {old: total(old.dealers, 'th0'), new: total(nw.dealers, 'th0')}, 'W/O NP': {old: total(old.dealers, 'wnp'), new: total(nw.dealers, 'wnp')}};
+        const a0 = (old.asof || [])[0] || {}, a1 = (nw.asof || [])[0] || {};
+        sum.asofOld = a0.cube_asof; sum.asofNew = a1.cube_asof; sum.monthOld = a0.m0; sum.monthNew = a1.m0;
+      }
+      bar.hidden = false; bar.value = 0;
+      try {
+        for (let i = 0; i < names.length; i++) {
+          tell(m, 'Uploading ' + names[i] + ' (' + (i + 1) + ' of ' + names.length + ')…', true);
+          await db.doc('data/' + names[i]).set({gz: pkg.files[names[i]], at: TS(), by: APP.profile.user, version: pkg.version || ''});
+          bar.value = Math.round(((i + 1) / names.length) * 100);
+        }
+        await db.doc('config/meta').set({version: pkg.version || '', builtAt: pkg.builtAt || '', uploadedAt: TS(), by: APP.profile.user});
+        await db.collection('changes').add({type: 'data', summary: sum, by: APP.profile.user, at: TS()});
+        tell(m, 'Done: ' + names.length + ' datasets uploaded. Reloading the dashboard…', true);
+        if (MGMT.reloadSummary) MGMT.reloadSummary();
+        setTimeout(() => location.reload(), 1500);
+      } catch (e) { tell(m, 'Upload stopped: ' + e.message + '. Upload the same file again to finish.'); }
+    };
+    c.body.append(h('div', {class: 'ap-row'}, file, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: go}, 'Upload')), bar, m,
+      h('p', {class: 'mg-foot', text: 'The package holds the sales, stock and campaign data. It goes only to this project\'s Firestore, which only signed-in users can read; it is never put on GitHub.'}));
+    return c.d;
+  }
+})();

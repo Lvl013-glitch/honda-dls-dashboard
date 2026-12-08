@@ -1,0 +1,213 @@
+(() => {
+// Page 2: Dealer Stock Detail. Page 3: Camp 2WWW.
+const dx = window.dx;
+// A ratio in percent; 0 where the base is 0, as the workbook's IFERROR gives.
+const pct = (a, b) => (b > 0 ? dx.r1((a / b) * 100) : 0);
+const sumOf = (list, keys) => { const t = {}; keys.forEach((k) => { t[k] = list.some((r) => r[k] == null) ? null : list.reduce((s, r) => s + r[k], 0); }); return t; };
+
+// ---------- Page 2
+const S2 = ['s2', 'k2', 'th2', 'np2', 's1', 'k1', 'th1', 'np1', 's0', 'k0', 'th0', 'qn', 'qb', 'np0', 'wnp'];
+dash.calc('p2_rows', {
+  inputs: ['series', 'skus', 'wnp', 'dealers', 'months'],
+  title: 'Sales and stock by series',
+  description: 'Sales, stock, TH sales, quota and No Plate by series for the report month and the two months before it, from the sales cube by dealer and model, each total line shown once. With no dealer filter every dealer in the cube counts; with one, the chosen dealers on the dealer list. Sales without number plate show only for the latest month.',
+  fn: (series, skus, wnp, dealers, months) => {
+    const p = dash.params();
+    const per = dx.period(months);
+    if (!dx.ready(per)) return [];
+    const blk = dx.pick(p.d_blk), tr = dx.pick(p.d_tr), code = dx.pick(p.d_code), mcat = dx.pick(p.d_mcat), pos = dx.pick(p.d_pos);
+    const dealerOn = !!(blk || tr || code), modelOn = !!(mcat || pos);
+    const codes = dealerOn ? new Set(dealers.filter((d) => dx.inSet(blk, d.blk) && dx.inSet(tr, d.tr) && dx.inSet(code, d.code)).map((d) => d.code)) : null;
+    const group = new Map();
+    for (const s of skus) if (dx.inSet(mcat, s.main_category) && dx.inSet(pos, s.position)) group.set(s.sku, s.series_group);
+    const by = new Map(series.map((s) => { const r = {category: s.category, key: s.series, level: 'series'}; S2.forEach((k) => { r[k] = 0; }); return [s.series, r]; }));
+    const add = (rows, n) => {
+      for (const m of rows) {
+        if (codes && !codes.has(m.code)) continue;
+        const g = group.get(m.sku);
+        if (g === undefined) continue;
+        const t = by.get(g) || by.get('Oths');
+        if (!t) continue;
+        t['s' + n] += Number(m.ds) || 0; t['k' + n] += Number(m.k) || 0; t['th' + n] += Number(m.th) || 0; t['np' + n] += Number(m.np) || 0;
+        if (n === '0') { t.qn += Number(m.qn) || 0; t.qb += Number(m.qb) || 0; }
+      }
+    };
+    add(dx.month.m0, '0'); add(dx.month.m1, '1'); add(dx.month.m2, '2');
+    // Unregistered sales always come from the dealer-level counts, so the total here equals the total on Sort by Code, block 08-CH included.
+    if (per.latest) for (const m of wnp) {
+      if (codes && !codes.has(m.code)) continue;
+      const g = group.get(m.sku);
+      if (g === undefined) continue;
+      const t = by.get(g) || by.get('Oths');
+      if (t) t.wnp += Number(m.wnp) || 0;
+    }
+    let rows = [...by.values()];
+    // What a month does not hold is left empty: No Plate before the number-plate records begin, and unregistered sales for a past month.
+    rows.forEach((r) => {
+      ['0', '1', '2'].forEach((n) => { if (!per['np' + n]) r['np' + n] = null; });
+      if (!per.latest) r.wnp = null;
+      if (!per.quota) { r.qn = null; r.qb = null; }
+      if (!per.m1) ['s1', 'k1', 'th1'].forEach((k) => { r[k] = null; });
+      if (!per.m2) ['s2', 'k2', 'th2'].forEach((k) => { r[k] = null; });
+    });
+    // Under a model filter, a series with nothing in it is left out.
+    if (modelOn) rows = rows.filter((r) => S2.some((k) => r[k]));
+    const salesDay = per.latest ? per.sales_day : 0, dim = per.days;
+    const all = sumOf(rows, S2), out = [];
+    const finish = (r) => ({...r, to2: r.k2 != null && r.s2 > 0 ? dx.r2(r.k2 / r.s2) : null, to1: r.k1 != null && r.s1 > 0 ? dx.r2(r.k1 / r.s1) : null,
+      to: dx.to(r.k0, r.s0, salesDay, dim), to3: dx.to3(r.k0, r.wnp, r.np2, r.np1)});
+    // Each line once: a category total only where the category has more than one series and more than one category shows; the grand total only for more than one series.
+    const cats = [...new Set(rows.map((r) => r.category))];
+    cats.forEach((cat) => {
+      const part = rows.filter((r) => r.category === cat);
+      part.forEach((r) => out.push(finish(r)));
+      if (part.length > 1 && cats.length > 1) out.push(finish({category: cat, key: cat + ' total', level: 'cat', ...sumOf(part, S2)}));
+    });
+    if (rows.length > 1) out.push(finish({category: '', key: 'Total', level: 'all', ...all}));
+    else if (out.length === 1) out[0] = {...out[0], solo: true};
+    return out;
+  },
+});
+const isTotal = (r) => r.key === 'Total' || r.solo === true;
+[['s0', 'int'], ['k0', 'int'], ['to', 'f2'], ['to3', 'f2']].forEach(([f, fmt]) => dx.figure('k2-' + f, 'p2_rows', f, dx.fmt[fmt], isTotal));
+const dl = () => dash.data('dealers').data;
+const pickRows = (rows, p, keys) => { const sets = keys.map((k) => [k[1], dx.pick(p[k[0]])]); return rows.filter((r) => sets.every(([c, set]) => dx.inSet(set, r[c]))); };
+dx.multi('f2-blk', 'd_blk', ['dealers'], 'ALL', () => dx.uniq(dl(), 'blk').map((v) => [v, v]), ['d_tr', 'd_code']);
+dx.multi('f2-tr', 'd_tr', ['dealers'], 'ALL', (p) => dx.uniq(pickRows(dl(), p, [['d_blk', 'blk']]), 'tr').map((v) => [v, 'TR ' + v]), ['d_code']);
+dx.multi('f2-code', 'd_code', ['dealers'], 'ALL', (p) => pickRows(dl(), p, [['d_blk', 'blk'], ['d_tr', 'tr']]).map((d) => [d.code, d.code + ' · ' + d.name]));
+// Main category and position: on page 2 from the models of the months on show, on page 3 from the campaign's own months.
+const catOpts = (mcat, pos, sources, rows) => {
+  dx.multi(mcat[0], mcat[1], sources, 'ALL', () => dx.uniq(rows(), 'main_category').map((v) => [v, v]), [pos[1]]);
+  dx.multi(pos[0], pos[1], sources, 'ALL', (p) => dx.uniq(pickRows(rows(), p, [[mcat[1], 'main_category']]), 'position').map((v) => [v, v]));
+};
+catOpts(['f2-mcat', 'd_mcat'], ['f2-pos', 'd_pos'], ['skus', 'period'], () => dx.modelsShown());
+const waiting2 = () => { const pd = dash.data('period').data; return !dx.ready(pd && pd[0]); };
+dx.table('p2-body', 'p2_rows', {
+  key: 'key',
+  wait: waiting2,
+  rowClass: (row) => (row.level === 'cat' ? 'dx-sub' : row.level === 'all' ? 'dx-tot' : ''),
+  before: (rows) => ({all: rows.find(isTotal) || {}, max: Math.max(1, ...rows.filter((r) => r.level === 'series').map((r) => r.s0))}),
+  cell: (f, row, td, ctx) => {
+    if (f === 's0' && row.level === 'series') { td.style.setProperty('--dx-w', Math.round((row.s0 / ctx.max) * 100) + '%'); return 'dx-bar'; }
+    if (f === 'to' && row.level !== 'all') return dx.band(row.to, ctx.all.to);
+    if (f === 'to3' && row.level !== 'all') return dx.band(row.to3, ctx.all.to3);
+    if (f === 'wnp') return row.np1 != null && row.wnp > row.np1 ? 'dx-al' : '';
+    if (f === 'category') return 'dx-mu';
+    return '';
+  },
+});
+
+// ---------- Page 3
+const C3 = ['tg1', 'res1', 'np1', 'sl1', 'tg0', 'res0', 'np0', 'sl0', 'tgsl', 'wnp', 'd_k0', 'd_np2', 'd_np1'];
+const PERIOD = {m1: '1', m0: '0', both: 'b'};
+// One line of the sheet: the three periods side by side, each ratio worked out on the line's own sums.
+const campLine = (r, bench) => {
+  const o = {...r, tgsl1: r.tgsl, tgsl0: r.tgsl, tgb: r.tg1 + r.tg0, resb: r.res1 + r.res0, npb: r.np1 + r.np0, tgslb: r.tgsl * 2, slb: r.sl1 + r.sl0};
+  // Targets are not split by model, so under a model filter % THS is not worked out.
+  ['1', '0', 'b'].forEach((p) => { o['ths' + p] = r.mf ? null : pct(o['res' + p], o['tg' + p]); o['npp' + p] = pct(o['np' + p], o['res' + p]); o['slp' + p] = pct(o['sl' + p], o['tgsl' + p]); });
+  o.to3 = dx.to3(r.d_k0, r.wnp, r.d_np2, r.d_np1);
+  o.to3_blk = bench ? dx.to3(bench.d_k0, bench.wnp, bench.d_np2, bench.d_np1) : null;
+  return o;
+};
+// Dealers of the campaign after the dealer filters and the % THS filter, with each block's and the network's benchmark.
+const campView = (camp, dealers, modelSales) => {
+  const p = dash.params(), per = PERIOD[dx.param('c_period')] || '1';
+  const mf = !!(p.c_mcat || p.c_pos), status = mf ? '' : p.c_status || '';
+  const fBlk = dx.pick(p.c_blk), fTr = dx.pick(p.c_tr), fProv = dx.pick(p.c_prov), fCat = dx.pick(p.c_mcat), fPos = dx.pick(p.c_pos);
+  let d = new Map(dealers.map((x) => [x.code, x]));
+  if (mf) {
+    // Each dealer's figures for the chosen models only.
+    const M = ['k0', 'th1', 'qn', 'np2', 'np1', 'np0', 'wnp'];
+    const by = new Map(dealers.map((x) => { const t = {code: x.code, blk: x.blk, tr: x.tr}; M.forEach((k) => { t[k] = 0; }); return [x.code, t]; }));
+    for (const m of modelSales) {
+      if (!dx.inSet(fCat, m.main_category) || !dx.inSet(fPos, m.position)) continue;
+      const t = by.get(m.code);
+      if (t) M.forEach((k) => { t[k] += Number(m[k]); });
+    }
+    d = by; dealers = [...by.values()];
+  }
+  // As the sheet does, T/O 3 of a TR, a block and the network is read from the whole dealer list, not from the dealers in view.
+  const bench = {}, trs = {}, nat = {d_k0: 0, wnp: 0, d_np2: 0, d_np1: 0};
+  dealers.forEach((x) => {
+    const b = (bench[x.blk] = bench[x.blk] || {d_k0: 0, wnp: 0, d_np2: 0, d_np1: 0});
+    const t3 = (trs[x.tr] = trs[x.tr] || {d_k0: 0, wnp: 0, d_np2: 0, d_np1: 0});
+    [b, t3, nat].forEach((t) => { t.d_k0 += Number(x.k0); t.wnp += Number(x.wnp); t.d_np2 += Number(x.np2); t.d_np1 += Number(x.np1); });
+  });
+  const t3of = (t) => (t ? dx.to3(t.d_k0, t.wnp, t.d_np2, t.d_np1) : null);
+  const rows = camp.filter((c) => dx.inSet(fBlk, c.blk) && dx.inSet(fTr, c.tr) && dx.inSet(fProv, c.province)).map((c) => {
+    const x = d.get(c.code) || {};
+    const own = mf ? {res1: Number(x.th1 || 0), np1: Number(x.np1 || 0), res0: Number(x.qn || 0), np0: Number(x.np0 || 0)} : {res1: Number(c.res1), np1: Number(c.np1), res0: Number(c.res0), np0: Number(c.np0)};
+    return campLine({blk: c.blk, tr: c.tr, key: c.code, name: c.name, province: c.province, grade: c.grade, ord: Number(c.ord), level: 'dealer', mf,
+      tg1: Number(c.tg1), sl1: Number(c.sl1), tg0: Number(c.tg0), sl0: Number(c.sl0), tgsl: Number(c.tgsl), ...own,
+      wnp: Number(x.wnp || 0), d_k0: Number(x.k0 || 0), d_np2: Number(x.np2 || 0), d_np1: Number(x.np1 || 0)}, bench[c.blk]);
+  }).filter((r) => { const v = r['ths' + per]; return !status || (status === 'below' ? v < 100 : status === 'met' ? v >= 100 : v >= 120); });
+  return {rows, bench, nat, per, mf, own: {tr: (tr) => t3of(trs[tr]), blk: (blk) => t3of(bench[blk]), all: () => t3of(nat)}};
+};
+
+dash.calc('p3_rows', {
+  inputs: ['camp', 'dealers', 'model_sales', 'asof'],
+  title: 'Camp 2WWW, laid out as the sheet',
+  description: 'Each dealer with target, result or quota and number plates for both months and the two together, then a Total TR row, a BLK Total row and a Grand Total, each adding up the dealers in view and each shown only where it adds up more than the line above it. Unregistered sales and T/O 3 come from the dealer figures; on a total row T/O 3 is that of the whole TR, block or network. Under a model filter, result or quota, number plates, unregistered sales and T/O 3 count the chosen models only, and % THS is left out because targets are not split by model.',
+  fn: (camp, dealers, modelSales) => {
+    const {rows, bench, nat, per, own, mf} = campView(camp, dealers, modelSales);
+    const level = dx.param('c_level'), sort = dx.param('c_sort');
+    const sum = (key, lvl, part, blk, tr, b) => ({n: part.length, ...campLine({blk, tr, key, name: '', province: '', grade: '', level: lvl, mf, ...sumOf(part, C3)}, b), to3: lvl === 'tr' ? own.tr(tr) : lvl === 'blk' ? own.blk(blk) : own.all()});
+    const by = {ths_desc: ['ths', -1], ths_asc: ['ths', 1], npp_asc: ['npp', 1], slp_asc: ['slp', 1]}[sort];
+    const order = (list) => (by ? [...list].sort((x, y) => by[1] * ((x[by[0] + per] ?? 0) - (y[by[0] + per] ?? 0)) || x.ord - y.ord) : list);
+    const out = [];
+    const blks = [...new Set(rows.map((r) => r.blk))];
+    if (level === 'dealer' && by) out.push(...order(rows));
+    else if (level === 'dealer') {
+      blks.forEach((blk) => {
+        const inBlk = rows.filter((r) => r.blk === blk);
+        // Each line once: a TR total only for more than one dealer, a block total only for more than one TR.
+        const trs = [...new Set(inBlk.map((r) => r.tr))];
+        trs.forEach((tr) => { const part = inBlk.filter((r) => r.tr === tr); out.push(...part); if (part.length > 1) out.push(sum('Total TR ' + tr, 'tr', part, blk, tr, bench[blk])); });
+        if (trs.length > 1) out.push(sum('BLK ' + blk + ' Total', 'blk', inBlk, blk, '', nat));
+      });
+    } else if (level === 'tr') {
+      const lines = [];
+      blks.forEach((blk) => { const inBlk = rows.filter((r) => r.blk === blk); [...new Set(inBlk.map((r) => r.tr))].forEach((tr) => lines.push({...sum('Total TR ' + tr, 'tr', inBlk.filter((r) => r.tr === tr), blk, tr, bench[blk]), ord: lines.length})); });
+      out.push(...order(lines));
+    } else {
+      out.push(...order(blks.map((blk, i) => ({...sum('BLK ' + blk + ' Total', 'blk', rows.filter((r) => r.blk === blk), blk, '', nat), ord: i}))));
+    }
+    // The grand total only where it adds up more than the line above it.
+    if (rows.length && (out[out.length - 1].n || 1) !== rows.length) out.push(sum('Grand Total', 'all', rows, '', '', nat));
+    return out;
+  },
+});
+dash.calc('p3_kpi', {
+  inputs: ['camp', 'dealers', 'model_sales', 'asof'],
+  title: 'Camp 2WWW totals for the dealers in view',
+  description: 'Sums for the chosen period and filters, each ratio worked out on the sums, and how many dealers reach 100% and 120% THS.',
+  fn: (camp, dealers, modelSales) => {
+    const {rows, nat, per, mf} = campView(camp, dealers, modelSales);
+    const t = campLine({mf, ...sumOf(rows, C3)}, nat);
+    const pick = (f) => t[f + per];
+    return [{dealers: rows.length, tg: pick('tg'), res: pick('res'), ths: pick('ths'), np: pick('np'), npp: pick('npp'), tgsl: pick('tgsl'), sl: pick('sl'), slp: pick('slp'),
+      met: mf ? null : rows.filter((r) => r['ths' + per] >= 100).length, star: mf ? null : rows.filter((r) => r['ths' + per] >= 120).length}];
+  },
+});
+[['ths', 'pct'], ['res', 'int'], ['tg', 'int'], ['npp', 'pct'], ['np', 'int'], ['slp', 'pct'], ['sl', 'int'], ['tgsl', 'int'], ['met', 'int'], ['star', 'int']].forEach(([f, fmt]) => dx.figure('k3-' + f, 'p3_kpi', f, dx.fmt[fmt]));
+dx.figure('k3-n', 'p3_kpi', 'dealers', dx.fmt.int);
+const cp = () => dash.data('camp').data;
+dx.multi('f3-blk', 'c_blk', ['camp'], 'ALL', () => dx.uniq(cp(), 'blk').map((v) => [v, v]), ['c_tr', 'c_prov']);
+dx.multi('f3-tr', 'c_tr', ['camp'], 'ALL', (p) => dx.uniq(pickRows(cp(), p, [['c_blk', 'blk']]), 'tr').map((v) => [v, 'TR ' + v]), ['c_prov']);
+dx.multi('f3-prov', 'c_prov', ['camp'], 'ALL', (p) => dx.uniq(pickRows(cp(), p, [['c_blk', 'blk'], ['c_tr', 'tr']]), 'province').map((v) => [v, v]));
+catOpts(['f3-mcat', 'c_mcat'], ['f3-pos', 'c_pos'], ['model_sales'], () => dash.data('model_sales').data);
+// The sheet's colours: under target in red, 120% or more in blue.
+const grade = (v, low) => (v == null ? '' : v < low ? 'dx-hi' : v >= 120 ? 'dx-ok' : '');
+dx.table('p3-body', 'p3_rows', {
+  key: 'key',
+  rowClass: (row) => (row.level === 'tr' ? 'dx-sub' : row.level === 'blk' || row.level === 'all' ? 'dx-tot' : ''),
+  cell: (f, row) => {
+    if (/^(ths|slp)/.test(f)) return grade(row[f], 100);
+    if (/^npp/.test(f)) return grade(row[f], 95);
+    if (f === 'to3' && row.level !== 'all') return dx.band(row.to3, row.to3_blk);
+    if (f === 'to3_blk' || f === 'grade' || f === 'tr') return 'dx-mu';
+    return '';
+  },
+});
+
+})();

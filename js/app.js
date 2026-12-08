@@ -1,0 +1,252 @@
+// Honda DLS dashboard on GitHub Pages: sign-in with User ID + PIN (Firebase Auth), Member/Admin roles (Firestore),
+// the dashboard's data read from Firestore, and a small stand-in for the dashboard runtime the page scripts expect.
+(() => {
+  'use strict';
+  const CFG = window.FIREBASE_CONFIG || {};
+  const DOMAIN = 'honda-dls.app';
+  const SCREENS = ['scr-config', 'scr-loading', 'scr-login', 'scr-setup', 'scr-app'];
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => SCREENS.forEach((s) => { const el = $(s); if (el) el.hidden = s !== id; });
+  const say = (id, text) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = !text; };
+  const emailOf = (u) => String(u || '').trim().toLowerCase() + '@' + DOMAIN;
+  const validUser = (u) => /^[a-z0-9._-]{3,30}$/i.test(String(u || '').trim());
+  const validPin = (p) => /^\d{6}$/.test(String(p || ''));
+
+  if (!CFG.apiKey || /PASTE/i.test(CFG.apiKey)) { show('scr-config'); return; }
+  firebase.initializeApp(CFG);
+  const auth = firebase.auth(), db = firebase.firestore();
+  const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+  const APP = window.APP = {auth, db, CFG, DOMAIN, emailOf, validUser, validPin, TS, profile: null};
+
+  // ---------- Who is signing in: IP as the browser sees it, and the device.
+  APP.ip = async () => {
+    try {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 3500);
+      const r = await fetch('https://api.ipify.org?format=json', {signal: c.signal, cache: 'no-store'}); clearTimeout(t);
+      return (await r.json()).ip || '';
+    } catch (e) { return ''; }
+  };
+  const device = () => {
+    const ua = navigator.userAgent || '';
+    const os = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
+    const br = /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    return os + ' · ' + br + ' · ' + screen.width + '×' + screen.height;
+  };
+  APP.log = async (event, extra) => {
+    const p = APP.profile; if (!p) return;
+    try { await db.collection('logs').add({uid: p.uid, user: p.user, name: p.name || '', role: p.role, event, ip: await APP.ip(), device: device(), ua: (navigator.userAgent || '').slice(0, 300), at: TS(), ...(extra || {})}); } catch (e) { console.warn('log', e); }
+  };
+
+  // ---------- Sign-in, first Admin, PIN change.
+  let pendingLogin = false;
+  $('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const u = $('login-user').value, pin = $('login-pin').value;
+    if (!validUser(u)) return say('login-msg', 'User ID: 3–30 letters, digits, dot, dash or underscore.');
+    if (!validPin(pin)) return say('login-msg', 'PIN must be 6 digits.');
+    say('login-msg', ''); $('login-go').disabled = true; pendingLogin = true;
+    try { await auth.signInWithEmailAndPassword(emailOf(u), pin); }
+    catch (err) { pendingLogin = false; say('login-msg', /too-many/.test(err.code) ? 'Too many tries. Wait a few minutes and try again.' : 'User ID or PIN is not right.'); }
+    finally { $('login-go').disabled = false; }
+  });
+  $('go-setup').addEventListener('click', () => show('scr-setup'));
+  $('back-login').addEventListener('click', () => show('scr-login'));
+  $('form-setup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const u = $('setup-user').value.trim(), name = $('setup-name').value.trim(), pin = $('setup-pin').value, pin2 = $('setup-pin2').value;
+    if (!validUser(u)) return say('setup-msg', 'User ID: 3–30 letters, digits, dot, dash or underscore.');
+    if (!name) return say('setup-msg', 'Enter a name.');
+    if (!validPin(pin)) return say('setup-msg', 'PIN must be 6 digits.');
+    if (pin !== pin2) return say('setup-msg', 'The two PINs are not the same.');
+    say('setup-msg', ''); pendingLogin = true; settingUp = true;
+    try {
+      const cred = await auth.createUserWithEmailAndPassword(emailOf(u), pin);
+      const b = db.batch();
+      b.set(db.doc('users/' + cred.user.uid), {user: u.toLowerCase(), name, role: 'admin', active: true, createdAt: TS(), createdBy: 'setup'});
+      b.set(db.doc('config/bootstrap'), {uid: cred.user.uid, at: TS()});
+      await b.commit();
+      settingUp = false; await enter(cred.user);
+    } catch (err) {
+      settingUp = false; pendingLogin = false;
+      say('setup-msg', err.code === 'auth/email-already-in-use' ? 'That User ID is taken.' : err.code === 'permission-denied' ? 'An Admin already exists. Sign in, or ask an Admin to add you.' : 'Could not create the Admin: ' + (err.message || err));
+      try { if (auth.currentUser) await auth.signOut(); } catch (x) { /* nothing more to do */ }
+    }
+  });
+  let settingUp = false;
+  const pinSheet = $('pin-sheet');
+  APP.openPin = () => { ['pin-old', 'pin-new', 'pin-new2'].forEach((i) => { $(i).value = ''; }); say('pin-msg', ''); pinSheet.hidden = false; $('pin-old').focus(); };
+  $('pin-cancel').addEventListener('click', () => { pinSheet.hidden = true; });
+  $('form-pin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const o = $('pin-old').value, n = $('pin-new').value, n2 = $('pin-new2').value;
+    if (!validPin(n)) return say('pin-msg', 'New PIN must be 6 digits.');
+    if (n !== n2) return say('pin-msg', 'The two new PINs are not the same.');
+    try {
+      const u = auth.currentUser;
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, o));
+      await u.updatePassword(n);
+      APP.log('pin-change'); pinSheet.hidden = true;
+    } catch (err) { say('pin-msg', /wrong-password|invalid-credential|invalid-login/.test(err.code) ? 'Current PIN is not right.' : 'Could not change the PIN: ' + (err.message || err)); }
+  });
+
+  // Whether the first Admin is still to be made: the log-in page then offers setup.
+  const checkBootstrap = () => db.doc('config/bootstrap').get().then((s) => { $('go-setup').hidden = s.exists; }).catch(() => { $('go-setup').hidden = true; });
+
+  auth.onAuthStateChanged(async (user) => {
+    if (settingUp) return;
+    if (!user) { APP.profile = null; show('scr-login'); checkBootstrap(); return; }
+    await enter(user);
+  });
+
+  async function enter(user) {
+    let snap;
+    try { snap = await db.doc('users/' + user.uid).get(); } catch (e) { snap = null; }
+    if (!snap || !snap.exists || snap.data().active !== true) {
+      await auth.signOut();
+      say('login-msg', 'This account is not active. Ask an Admin.'); show('scr-login'); return;
+    }
+    APP.profile = {uid: user.uid, ...snap.data()};
+    const fresh = pendingLogin; pendingLogin = false;
+    if (fresh || !sessionStorage.getItem('dls-open-' + user.uid)) { sessionStorage.setItem('dls-open-' + user.uid, '1'); APP.log(fresh ? 'login' : 'open'); }
+    startApp();
+  }
+  APP.logout = async () => { await APP.log('logout'); sessionStorage.clear(); await auth.signOut(); location.hash = ''; location.reload(); };
+
+  // ---------- Data: each dataset is a gzip'd CSV, base64, in data/<name>.
+  const BASE = ['skus', 'dealers', 'model_sales', 'series', 'camp', 'asof', 'months', 'wnp'];
+  const RAW = {}, DATA = {}, ST = {};
+  APP.hidden = {dealers: new Set(), models: new Set()};
+  APP.gunzip = async (b64) => {
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  };
+  APP.parseCSV = (text) => {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    const head = rows.shift() || [];
+    return rows.filter((r) => r.length > 1 || r[0] !== '').map((r) => { const o = {}; head.forEach((h, j) => { const v = r[j]; o[h] = v === undefined || v === '' ? null : v; }); return o; });
+  };
+  APP.fetchSet = async (id) => {
+    const s = await db.doc('data/' + id).get();
+    if (!s.exists) throw new Error('No data for ' + id);
+    return APP.parseCSV(await APP.gunzip(s.data().gz));
+  };
+  let hiddenSku = new Set();
+  const transform = (id, rows) => {
+    const hd = APP.hidden.dealers, hm = APP.hidden.models;
+    if (!hd.size && !hm.size) return rows;
+    if (id === 'skus') return rows.filter((r) => !hm.has(r.model_name));
+    if (id === 'dealers' || id === 'camp') return rows.filter((r) => !hd.has(r.code));
+    if (id === 'model_sales') return rows.filter((r) => !hd.has(r.code) && !hm.has(r.model_name));
+    if (id === 'wnp' || /^m_/.test(id)) return rows.filter((r) => !hd.has(r.code) && !hiddenSku.has(r.sku));
+    return rows;
+  };
+  const rebuildHidden = () => { hiddenSku = new Set((RAW.skus || []).filter((r) => APP.hidden.models.has(r.model_name)).map((r) => r.sku)); };
+  let skusReady = null;
+  const load = (id) => {
+    if (ST[id]) return;
+    ST[id] = 'loading';
+    (async () => {
+      try {
+        if (id !== 'skus') { if (!skusReady) load('skus'); await skusReady; }
+        RAW[id] = await APP.fetchSet(id);
+        if (id === 'skus') rebuildHidden();
+        DATA[id] = transform(id, RAW[id]); ST[id] = 'ok';
+      } catch (e) { console.error('data', id, e); ST[id] = 'error'; }
+      bump();
+    })();
+    if (id === 'skus') skusReady = new Promise((res) => { const t = setInterval(() => { if (ST.skus !== 'loading') { clearInterval(t); res(); } }, 30); });
+  };
+  // Dealers and models an Admin has hidden: applied to every dataset, and again when an Admin changes them.
+  APP.applyVisibility = (vis) => {
+    APP.hidden = {dealers: new Set((vis && vis.dealers) || []), models: new Set((vis && vis.models) || [])};
+    rebuildHidden();
+    Object.keys(RAW).forEach((id) => { DATA[id] = transform(id, RAW[id]); });
+    if (window.dx && dx.month) dx.month.key = null;
+    bump();
+  };
+  APP.raw = RAW;
+
+  // ---------- The runtime the dashboard scripts were written for: calcs, drawings, filters in the address.
+  const calcs = {}, draws = {}, onD = [];
+  let params = {}, ver = 0, queued = false;
+  try { params = JSON.parse(sessionStorage.getItem('dls-params') || '{}'); } catch (e) { params = {}; }
+  const data = (id) => {
+    const c = calcs[id];
+    if (c) {
+      if (c.ver !== ver) {
+        c.ver = ver;
+        const ins = c.inputs.map(data);
+        if (ins.some((x) => x.status === 'loading')) c.res = {status: 'loading', data: null};
+        else if (ins.some((x) => x.status === 'error')) c.res = {status: 'error', data: null};
+        else { try { c.res = {status: 'ok', data: c.fn(...ins.map((x) => x.data))}; } catch (e) { console.error('calc', id, e); c.res = {status: 'error', data: null}; } }
+      }
+      return c.res;
+    }
+    if (ST[id] === 'ok') return {status: 'ok', data: DATA[id]};
+    if (ST[id] === 'error') return {status: 'error', data: []};
+    if (BASE.includes(id) || /^m_\d{4}_M\d\d$/.test(id)) { load(id); return {status: 'loading', data: []}; }
+    return {status: 'error', data: []};
+  };
+  const run = () => {
+    queued = false;
+    onD.forEach((f) => { try { f(); } catch (e) { console.error('onData', e); } });
+    document.querySelectorAll('#scr-app [data-draw]').forEach((el) => {
+      if (el.closest('[hidden]')) return;
+      const f = draws[el.dataset.draw];
+      if (f) { try { f(el); } catch (e) { console.error('draw', el.dataset.draw, e); } }
+    });
+  };
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  const bump = () => { ver++; schedule(); };
+  window.dash = {
+    colors: ['#cc0000'],
+    data,
+    calc: (id, def) => { calcs[id] = {...def, ver: -1, res: {status: 'loading', data: null}}; },
+    draw: (name, fn) => { if (fn) draws[name] = fn; else document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => draws[name] && draws[name](el)); },
+    onData: (fn) => { onD.push(fn); },
+    params: () => ({...params}),
+    setParams: (p) => { Object.assign(params, p); const keep = {...params}; delete keep.loaded; try { sessionStorage.setItem('dls-params', JSON.stringify(keep)); } catch (e) { /* private mode */ } bump(); },
+    resetParams: () => { params = {}; bump(); },
+    setLink: (id) => { history.replaceState(null, '', '#' + id); },
+    refresh: () => bump(),
+  };
+
+  // ---------- Start the dashboard once, for the signed-in user.
+  let started = false;
+  const addScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); });
+  async function startApp() {
+    show('scr-app');
+    const p = APP.profile, admin = p.role === 'admin';
+    $('app-user').textContent = (p.name || p.user) + ' · ' + (admin ? 'Admin' : 'Member');
+    document.querySelectorAll('.ap-admin').forEach((el) => { el.hidden = !admin; });
+    if (!admin && /management/.test(location.hash)) history.replaceState(null, '', '#sort-by-code');
+    if (started) return;
+    started = true;
+    try { const v = await db.doc('config/visibility').get(); if (v.exists) APP.applyVisibility(v.data()); } catch (e) { console.warn('visibility', e); }
+    BASE.forEach(load);
+    await addScript('js/dash/core.js'); await addScript('js/dash/p1.js'); await addScript('js/dash/p23.js');
+    if (admin) await addScript('js/mgmt.js');
+    // The Management page has no filters or summary cards.
+    const root = document.querySelector('.dx'), was = window.dx && dx.afterTab;
+    if (window.dx) dx.afterTab = (id) => { if (was) was(id); root.classList.toggle('dx-on-management', id === 'management'); if (id === 'management' && window.MGMT) MGMT.open(); };
+    const cur = (location.hash || '').slice(1);
+    if (cur && window.dx && dx.openTab) dx.openTab(cur, false);
+    new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== (m.target.getAttribute('hidden') === null))) schedule(); })
+      .observe(root, {attributes: true, attributeFilter: ['hidden'], attributeOldValue: true, subtree: true});
+    $('btn-logout').addEventListener('click', APP.logout);
+    $('btn-pin').addEventListener('click', APP.openPin);
+    bump();
+  }
+
+  // ---------- Offline shell and install.
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+})();

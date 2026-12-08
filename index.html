@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dealer Sales &amp; Stock · Honda Thailand</title>
+<meta name="theme-color" content="#cc0000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DLS Stock">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- Firebase is not set up yet -->
+<main class="ap-screen" id="scr-config" hidden>
+  <div class="ap-card">
+    <p class="ap-eyebrow">Honda Thailand · Dealer network</p>
+    <h1 class="ap-title">Dealer Sales &amp; Stock</h1>
+    <p class="ap-text">Firebase is not connected yet. Put the project's web config in <code>js/firebase-config.js</code>, as the README explains.</p>
+  </div>
+</main>
+
+<!-- Starting -->
+<main class="ap-screen" id="scr-loading">
+  <div class="ap-card ap-center"><div class="ap-spin" aria-hidden="true"></div><p class="ap-text">Loading…</p></div>
+</main>
+
+<!-- Log-in -->
+<main class="ap-screen" id="scr-login" hidden>
+  <form class="ap-card" id="form-login" autocomplete="on" novalidate>
+    <div class="ap-logo" aria-hidden="true">DLS</div>
+    <p class="ap-eyebrow">Honda Thailand · Dealer network</p>
+    <h1 class="ap-title">Dealer Sales &amp; Stock</h1>
+    <p class="ap-text">Sign in with your User ID and 6-digit PIN.</p>
+    <label class="ap-field"><span>User ID</span><input id="login-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="ap-field"><span>PIN</span><input id="login-pin" name="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required></label>
+    <p class="ap-msg" id="login-msg" role="alert" hidden></p>
+    <button type="submit" class="ap-btn ap-primary" id="login-go">Sign in</button>
+    <p class="ap-roles"><span class="ap-tag">Member</span> Sort by Code · Dealer Stock Detail · Campaign <br><span class="ap-tag ap-tag-a">Admin</span> + Management</p>
+    <button type="button" class="ap-link" id="go-setup" hidden>First time here? Create the first Admin</button>
+  </form>
+</main>
+
+<!-- First Admin -->
+<main class="ap-screen" id="scr-setup" hidden>
+  <form class="ap-card" id="form-setup" novalidate>
+    <div class="ap-logo" aria-hidden="true">DLS</div>
+    <p class="ap-eyebrow">First-time setup</p>
+    <h1 class="ap-title">Create the first Admin</h1>
+    <p class="ap-text">This works once only. Later users are added by an Admin on the Management page.</p>
+    <label class="ap-field"><span>User ID</span><input id="setup-user" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. admin01" required></label>
+    <label class="ap-field"><span>Name</span><input id="setup-name" autocomplete="off" required></label>
+    <label class="ap-field"><span>PIN (6 digits)</span><input id="setup-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>
+    <label class="ap-field"><span>PIN again</span><input id="setup-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required></label>
+    <p class="ap-msg" id="setup-msg" role="alert" hidden></p>
+    <button type="submit" class="ap-btn ap-primary">Create Admin and sign in</button>
+    <button type="button" class="ap-link" id="back-login">Back to sign in</button>
+  </form>
+</main>
+
+<!-- Change PIN -->
+<div class="dx-sheet" id="pin-sheet" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
+  <form class="dx-sheetc ap-narrow" id="form-pin" novalidate>
+    <p class="dx-sheett" id="pin-title">Change PIN</p>
+    <label class="ap-field"><span>Current PIN</span><input id="pin-old" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>
+    <label class="ap-field"><span>New PIN (6 digits)</span><input id="pin-new" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+    <label class="ap-field"><span>New PIN again</span><input id="pin-new2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+    <p class="ap-msg" id="pin-msg" role="alert" hidden></p>
+    <div class="ap-row"><button type="button" class="dx-act" id="pin-cancel">Cancel</button><button type="submit" class="dx-act dx-primary">Save PIN</button></div>
+  </form>
+</div>
+
+<!-- The dashboard -->
+<div id="scr-app" hidden>
+<div class="dx" lang="en">
+  <header class="dx-head" id="dx-head">
+    <div class="dx-hrow">
+      <div class="dx-brand"><p class="dx-eyebrow">Honda Thailand · Dealer network</p><h1 class="dx-title">Dealer Sales &amp; Stock</h1></div>
+      <p class="dx-upd" data-draw="upd" data-source="period" aria-label="Data dates">—</p>
+      <div class="dx-acts">
+        <span class="dx-user" id="app-user"></span>
+        <button type="button" class="dx-act" id="btn-install" aria-haspopup="dialog"><span aria-hidden="true">⤓</span> Install</button>
+        <button type="button" class="dx-act" id="btn-full" aria-pressed="false"><span class="dx-full-on"><span aria-hidden="true">⛶</span> Full screen</span><span class="dx-full-off" hidden><span aria-hidden="true">⛶</span> Exit full screen</span></button>
+        <button type="button" class="dx-act" id="btn-pin">Change PIN</button>
+        <button type="button" class="dx-act" id="btn-logout">Log out</button>
+      </div>
+    </div>
+    <div class="dx-trow">
+      <nav class="dx-tabs" role="tablist" aria-label="Pages">
+        <button type="button" class="dx-tab" role="tab" data-tab="sort-by-code" aria-selected="true">Sort by Code</button>
+        <button type="button" class="dx-tab" role="tab" data-tab="stock-detail" aria-selected="false">Dealer Stock Detail</button>
+        <button type="button" class="dx-tab" role="tab" data-tab="camp-2www" aria-selected="false">Camp 2WWW</button>
+        <button type="button" class="dx-tab ap-admin" role="tab" data-tab="management" aria-selected="false" hidden>Management</button>
+      </nav>
+      <button type="button" class="dx-back" id="btn-back" hidden>← Back to Sort by Code</button>
+      <button type="button" class="dx-btn dx-clr" data-for="sort-by-code" data-reset="ym,blk,tr,prov,mcat,pos,ser,mname,mcode,mtype,color">Clear filters</button>
+      <button type="button" class="dx-btn dx-clr" data-for="stock-detail" hidden data-reset="ym,d_blk,d_tr,d_code,d_mcat,d_pos">Clear filters</button>
+      <button type="button" class="dx-btn dx-clr" data-for="camp-2www" hidden data-reset="c_blk,c_tr,c_prov,c_mcat,c_pos,c_status,c_sort">Clear filters</button>
+      <button type="button" class="dx-ftog" id="btn-ftog" aria-expanded="true" aria-controls="dx-fbody">Filters</button>
+    </div>
+    <div class="dx-fbox" id="dx-fbody">
+      <div class="dx-fset" data-for="sort-by-code stock-detail">
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Year</span><select class="dash-select" data-draw="f-year" data-source="months" aria-label="Year"></select></div>
+        <div class="dx-f"><span>Month</span><select class="dash-select" data-draw="f-month" data-source="months" aria-label="Month"></select></div>
+      </div>
+      </div>
+      <div class="dx-fset" data-for="sort-by-code">
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Block</span><div class="dx-ms" data-draw="f-blk" data-source="dealers" aria-label="Dealer block" role="group"></div></div>
+        <div class="dx-f"><span>TR</span><div class="dx-ms" data-draw="f-tr" data-source="dealers" aria-label="Dealer TR" role="group"></div></div>
+        <div class="dx-f"><span>Province</span><div class="dx-ms" data-draw="f-prov" data-source="dealers" aria-label="Dealer province" role="group"></div></div>
+      </div>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Main category</span><div class="dx-ms" data-draw="f-mcat" data-source="model_sales" aria-label="Main category" role="group"></div></div>
+        <div class="dx-f"><span>Position PRD</span><div class="dx-ms" data-draw="f-pos" data-source="model_sales" aria-label="Position PRD" role="group"></div></div>
+        <div class="dx-f"><span>Series</span><div class="dx-ms" data-draw="f-ser" data-source="model_sales" aria-label="Series" role="group"></div></div>
+        <div class="dx-f"><span>Model name</span><div class="dx-ms" data-draw="f-mname" data-source="model_sales" aria-label="Model name" role="group"></div></div>
+        <div class="dx-f"><span>Model code</span><div class="dx-ms" data-draw="f-mcode" data-source="model_sales" aria-label="Model code" role="group"></div></div>
+        <div class="dx-f"><span>Model type</span><div class="dx-ms" data-draw="f-mtype" data-source="model_sales" aria-label="Model type" role="group"></div></div>
+        <div class="dx-f"><span>Color code</span><div class="dx-ms" data-draw="f-color" data-source="model_sales" aria-label="Color code" role="group"></div></div>
+      </div>
+      </div>
+      <div class="dx-fset" data-for="stock-detail" hidden>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Block</span><div class="dx-ms" data-draw="f2-blk" data-source="dealers" aria-label="Dealer block" role="group"></div></div>
+        <div class="dx-f"><span>TR</span><div class="dx-ms" data-draw="f2-tr" data-source="dealers" aria-label="Dealer TR" role="group"></div></div>
+        <div class="dx-f"><span>Dealer</span><div class="dx-ms" data-draw="f2-code" data-source="dealers" aria-label="Dealer" role="group"></div></div>
+      </div>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Main category</span><div class="dx-ms" data-draw="f2-mcat" data-source="model_sales" aria-label="Main category" role="group"></div></div>
+        <div class="dx-f"><span>Position PRD</span><div class="dx-ms" data-draw="f2-pos" data-source="model_sales" aria-label="Position PRD" role="group"></div></div>
+      </div>
+      </div>
+      <div class="dx-fset" data-for="camp-2www" hidden>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Period</span><select class="dash-select" data-draw="f3-period" data-source="asof" aria-label="Period the cards, filter and sort use"></select></div>
+        <div class="dx-f"><span>Show</span><select class="dash-select" data-param="c_level" aria-label="Level"><option value="dealer">Dealers with totals</option><option value="tr">TR totals</option><option value="blk">Block totals</option></select></div>
+      </div>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Block</span><div class="dx-ms" data-draw="f3-blk" data-source="camp" aria-label="Dealer block" role="group"></div></div>
+        <div class="dx-f"><span>TR</span><div class="dx-ms" data-draw="f3-tr" data-source="camp" aria-label="Dealer TR" role="group"></div></div>
+        <div class="dx-f"><span>Province</span><div class="dx-ms" data-draw="f3-prov" data-source="camp" aria-label="Dealer province" role="group"></div></div>
+      </div>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>Main category</span><div class="dx-ms" data-draw="f3-mcat" data-source="model_sales" aria-label="Main category" role="group"></div></div>
+        <div class="dx-f"><span>Position PRD</span><div class="dx-ms" data-draw="f3-pos" data-source="model_sales" aria-label="Position PRD" role="group"></div></div>
+      </div>
+      <div class="dx-fgroup">
+        <div class="dx-f"><span>% THS</span><select class="dash-select" data-param="c_status" aria-label="THS status"><option value="">ALL</option><option value="below">Under 100%</option><option value="met">100% or more</option><option value="star">120% or more</option></select></div>
+        <div class="dx-f"><span>Sort by</span><select class="dash-select" data-param="c_sort" aria-label="Sort by"><option value="code">Dealer code</option><option value="ths_desc">% THS, high to low</option><option value="ths_asc">% THS, low to high</option><option value="npp_asc">% NP, low to high</option><option value="slp_asc">% NP Scoopy and Lead, low to high</option></select></div>
+      </div>
+      </div>
+    </div>
+    <div class="dx-kpis" data-for="sort-by-code">
+      <div class="dx-kpi"><p class="dx-kl">DLS, month to date</p><p class="dx-kv dash-skeleton" data-draw="k1-s0" data-source="p1_kpi" data-field="s0" data-row="0">—</p><p class="dx-ks">Run-rate <span data-draw="k1-proj" data-source="p1_kpi" data-field="proj" data-row="0">—</span> · <span data-draw="k1-chg" data-source="p1_kpi" data-field="chg" data-row="0">—</span> vs last month</p></div>
+      <div class="dx-kpi"><p class="dx-kl">STK</p><p class="dx-kv dash-skeleton" data-draw="k1-k0" data-source="p1_kpi" data-field="k0" data-row="0">—</p><p class="dx-ks">On the stock date</p></div>
+      <div class="dx-kpi"><p class="dx-kl">T/O (stock turnover)</p><p class="dx-kv dash-skeleton" data-draw="k1-to" data-source="p1_kpi" data-field="to" data-row="0">—</p><p class="dx-ks">Months of sales at the run-rate</p></div>
+      <div class="dx-kpi"><p class="dx-kl">THS, month to date</p><p class="dx-kv dash-skeleton" data-draw="k1-th0" data-source="p1_kpi" data-field="th0" data-row="0">—</p><p class="dx-ks">QB <span data-draw="k1-qb" data-source="p1_kpi" data-field="qb" data-row="0">—</span></p></div>
+      <div class="dx-kpi"><p class="dx-kl">W/O NP</p><p class="dx-kv dash-skeleton" data-draw="k1-wnp" data-source="p1_kpi" data-field="wnp" data-row="0">—</p><p class="dx-ks">Sold since 2023, no plate yet</p></div>
+      <div class="dx-kpi"><p class="dx-kl">T/O 3</p><p class="dx-kv dash-skeleton" data-draw="k1-to3" data-source="p1_kpi" data-field="to3" data-row="0">—</p><p class="dx-ks">(STK + W/O NP) ÷ average NP of 2 months</p></div>
+    </div>
+    <div class="dx-kpis" data-for="stock-detail" hidden>
+      <div class="dx-kpi"><p class="dx-kl">DLS, month to date</p><p class="dx-kv dash-skeleton" data-draw="k2-s0" data-source="p2_rows" data-field="s0" data-where="key=Total">—</p><p class="dx-ks">All series in view</p></div>
+      <div class="dx-kpi"><p class="dx-kl">STK</p><p class="dx-kv dash-skeleton" data-draw="k2-k0" data-source="p2_rows" data-field="k0" data-where="key=Total">—</p><p class="dx-ks">On the stock date</p></div>
+      <div class="dx-kpi"><p class="dx-kl">T/O (stock turnover)</p><p class="dx-kv dash-skeleton" data-draw="k2-to" data-source="p2_rows" data-field="to" data-where="key=Total">—</p><p class="dx-ks">Months of sales at the run-rate</p></div>
+      <div class="dx-kpi"><p class="dx-kl">T/O 3</p><p class="dx-kv dash-skeleton" data-draw="k2-to3" data-source="p2_rows" data-field="to3" data-where="key=Total">—</p><p class="dx-ks">(STK + W/O NP) ÷ average NP of 2 months</p></div>
+    </div>
+    <div class="dx-kpis" data-for="camp-2www" hidden>
+      <div class="dx-kpi"><p class="dx-kl">% THS vs dealer target</p><p class="dx-kv dash-skeleton" data-draw="k3-ths" data-source="p3_kpi" data-field="ths" data-row="0">—</p><p class="dx-ks"><span data-draw="k3-res" data-source="p3_kpi" data-field="res" data-row="0">—</span> of a target of <span data-draw="k3-tg" data-source="p3_kpi" data-field="tg" data-row="0">—</span></p></div>
+      <div class="dx-kpi"><p class="dx-kl">% NP, all models</p><p class="dx-kv dash-skeleton" data-draw="k3-npp" data-source="p3_kpi" data-field="npp" data-row="0">—</p><p class="dx-ks"><span data-draw="k3-np" data-source="p3_kpi" data-field="np" data-row="0">—</span> number plates</p></div>
+      <div class="dx-kpi"><p class="dx-kl">% NP, Scoopy and Lead</p><p class="dx-kv dash-skeleton" data-draw="k3-slp" data-source="p3_kpi" data-field="slp" data-row="0">—</p><p class="dx-ks"><span data-draw="k3-sl" data-source="p3_kpi" data-field="sl" data-row="0">—</span> of a target of <span data-draw="k3-tgsl" data-source="p3_kpi" data-field="tgsl" data-row="0">—</span></p></div>
+      <div class="dx-kpi"><p class="dx-kl">Dealers at 100% THS or more</p><p class="dx-kv dash-skeleton" data-draw="k3-met" data-source="p3_kpi" data-field="met" data-row="0">—</p><p class="dx-ks">of <span data-draw="k3-n" data-source="p3_kpi" data-field="dealers" data-row="0">—</span> dealers in view, <span data-draw="k3-star" data-source="p3_kpi" data-field="star" data-row="0">—</span> at 120% or more</p></div>
+    </div>
+  </header>
+  <div class="dx-sheet" id="install-sheet" role="dialog" aria-modal="true" aria-labelledby="install-title" hidden>
+    <div class="dx-sheetc">
+      <p class="dx-sheett" id="install-title">Install Dealer Sales &amp; Stock</p>
+      <p class="dx-sheetl">Adds the dashboard to your Home Screen, desktop or taskbar, and opens it in its own window.</p>
+      <button type="button" class="dx-act dx-primary" id="btn-install-now" hidden>Install now</button>
+      <div class="dx-oss">
+        <div class="dx-os" data-os="ios"><p class="dx-ost">iPad / iPhone</p><ol><li>Open the link below in Safari.</li><li>Tap Share, then Add to Home Screen.</li><li>Tap Add. The icon opens the dashboard full screen.</li></ol></div>
+        <div class="dx-os" data-os="android"><p class="dx-ost">Android</p><ol><li>Open the link below in Chrome.</li><li>Tap Install now above, or ⋮ menu → Install app (Add to Home screen).</li><li>Tap Install.</li></ol></div>
+        <div class="dx-os" data-os="windows"><p class="dx-ost">Windows</p><ol><li>Open the link below in Edge or Chrome.</li><li>Press Install now above, or the install icon at the right of the address bar.</li><li>Or: Edge ⋯ → Apps → Install this site as an app; Chrome ⋮ → Cast, save and share → Install page as app.</li></ol></div>
+      </div>
+      <div class="dx-linkrow"><input class="dx-linkin" id="install-link" type="text" readonly value="https://lvl013-glitch.github.io/honda-dls-dashboard/" aria-label="Dashboard link"><button type="button" class="dx-act" id="btn-copy"><span class="dx-copy-a">Copy link</span><span class="dx-copy-b" hidden>Copied</span></button></div>
+      <button type="button" class="dx-act dx-close" id="btn-install-close">Close</button>
+    </div>
+  </div>
+
+  <!-- ================= PAGE 1 ================= -->
+  <section id="sort-by-code" class="dx-page" role="tabpanel">
+    <p class="dx-note dx-histnote" id="p1-histnote" hidden>A past month is on show. Its T/O is month-end stock over the whole month's sales. Sales without number plate, T/O 3, Before and After are counts as of today, so they are left empty, and No Plate is held from 2024-M10 on. The sales cube holds no quota for 2022-M11, so quota is empty for that month.</p>
+    <p class="dx-note" id="p1-modelnote" hidden>A model filter is on. Every column now counts only the chosen models, and T/O BLK compares each dealer with the same models across its block.</p>
+
+    <details class="dx-details" id="sum-by-tr" open>
+      <summary class="dx-sum">Sum by TR <span class="dx-sumhint">Totals for each TR and block, for the dealers in view</span></summary>
+      <div class="dx-scroll dx-scroll-s">
+        <table class="dx-table" data-source="p1_tr" data-row-key="key">
+          <thead>
+            <tr class="dx-gh"><th colspan="2"></th><th class="dx-gm2" colspan="4"><span data-draw="per-m2" data-source="period" data-field="m2" data-row="0">—</span></th><th class="dx-gm1" colspan="4"><span data-draw="per-m1" data-source="period" data-field="m1" data-row="0">—</span></th><th colspan="8"><span data-draw="per-m0" data-source="period" data-field="m0" data-row="0">—</span> · DLS day 1–<span data-draw="lbl-day" data-source="period" data-field="sales_to" data-row="0">—</span> · STK day <span data-draw="lbl-sd" data-source="period" data-field="stock_day" data-row="0">—</span></th><th colspan="3">W/O NP</th><th colspan="4" class="dx-gba">Before / After</th></tr>
+            <tr>
+              <th data-field="blk" data-fmt="txt" class="dx-l">BLK</th><th data-field="key" data-fmt="txt" class="dx-l">TR</th>
+              <th data-field="s2" data-fmt="int" class="dx-gm2 dx-gs">DLS</th><th class="dx-gm2" data-field="k2" data-fmt="int">STK</th><th class="dx-gm2" data-field="th2" data-fmt="int">THS</th><th class="dx-gm2" data-field="np2" data-fmt="int">NP</th>
+              <th data-field="s1" data-fmt="int" class="dx-gm1 dx-gs">DLS</th><th class="dx-gm1" data-field="k1" data-fmt="int">STK</th><th class="dx-gm1" data-field="th1" data-fmt="int">THS</th><th class="dx-gm1" data-field="np1" data-fmt="int">NP</th>
+              <th data-field="s0" data-fmt="int" class="dx-gs">DLS</th><th data-field="k0" data-fmt="int">STK</th><th data-field="to" data-fmt="f2">T/O</th><th data-field="to_blk" data-fmt="f2">T/O BLK</th><th data-field="th0" data-fmt="int">THS</th><th data-field="qn" data-fmt="int">QN</th><th data-field="qb" data-fmt="int">QB</th><th data-field="np0" data-fmt="int">NP</th>
+              <th data-field="wnp" data-fmt="int" class="dx-gs">W/O NP</th><th data-field="to3" data-fmt="f2">T/O 3</th><th data-field="to3_blk" data-fmt="f2">T/O 3 BLK</th><th class="dx-gba" data-field="wnpb" data-fmt="int">Before</th><th class="dx-gba" data-field="wnpb_pct" data-fmt="pct">Bef. %</th><th class="dx-gba" data-field="wnpa" data-fmt="int">After</th><th class="dx-gba" data-field="wnpa_pct" data-fmt="pct">Aft. %</th>
+            </tr>
+          </thead>
+          <tbody data-draw="p1-tr"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <div class="dx-toolbar" id="p1-sort">
+      <div class="dx-tgroup"><span class="dx-tlabel">Sort by</span><select class="dash-select" data-param="sort" aria-label="Sort by"><option value="code">Code</option><option value="sales">Ranking</option></select></div>
+      <div class="dx-tgroup"><span class="dx-tlabel">Rank within</span><select class="dash-select" data-param="scope" aria-label="Rank within"><option value="all">ALL THAI</option><option value="blk">BLOCK</option><option value="tr">TR</option><option value="prov">PROVINCE</option></select></div>
+      <div class="dx-tgroup"><span class="dx-tlabel">Order</span><select class="dash-select" data-param="dir" data-needs="sort=sales" aria-label="Order"><option value="desc">High to low</option><option value="asc">Low to high</option></select></div>
+      <div class="dx-tgroup"><span class="dx-tlabel">Select Data</span>
+        <div class="dx-seg" role="group" aria-label="Column groups shown"><button type="button" class="dx-segb dx-colt" data-grp="m2" data-order="2" aria-pressed="true"><span data-draw="per-m2" data-source="period" data-field="m2" data-row="0">—</span></button><button type="button" class="dx-segb dx-colt" data-grp="m1" data-order="3" aria-pressed="true"><span data-draw="per-m1" data-source="period" data-field="m1" data-row="0">—</span></button><button type="button" class="dx-segb dx-colt" data-grp="ba" data-order="1" aria-pressed="true">Before / After</button></div></div>
+      <p class="dx-count"><b data-draw="p1-count" data-source="p1_kpi" data-field="dealers" data-row="0">—</b> dealers</p>
+    </div>
+
+    <div class="dx-scroll">
+      <table class="dx-table dx-sticky3" id="p1-table" data-source="p1_rows" data-row-key="code">
+        <thead>
+          <tr class="dx-gh"><th colspan="7"></th><th class="dx-gm2" colspan="4"><span data-draw="per-m2" data-source="period" data-field="m2" data-row="0">—</span></th><th class="dx-gm1" colspan="4"><span data-draw="per-m1" data-source="period" data-field="m1" data-row="0">—</span></th><th colspan="8"><span data-draw="per-m0" data-source="period" data-field="m0" data-row="0">—</span> · DLS day 1–<span data-draw="lbl-day" data-source="period" data-field="sales_to" data-row="0">—</span> · STK day <span data-draw="lbl-sd" data-source="period" data-field="stock_day" data-row="0">—</span></th><th colspan="3">W/O NP</th><th colspan="4" class="dx-gba">Before / After</th></tr>
+          <tr>
+            <th data-field="blk" data-fmt="txt" class="dx-l">BLK</th><th data-field="rank" data-fmt="int">Rank</th><th data-field="tr" data-fmt="txt">TR</th><th data-field="code" data-fmt="txt" class="dx-c2 dx-l">Code</th><th data-field="name" data-fmt="txt" class="dx-c3 dx-l">Dealer</th><th data-field="province" data-fmt="txt" class="dx-l dx-pv">Prov.</th><th data-field="grade" data-fmt="txt">A/B</th>
+            <th data-field="s2" data-fmt="int" class="dx-gm2 dx-gs">DLS</th><th class="dx-gm2" data-field="k2" data-fmt="int">STK</th><th class="dx-gm2" data-field="th2" data-fmt="int">THS</th><th class="dx-gm2" data-field="np2" data-fmt="int">NP</th>
+            <th data-field="s1" data-fmt="int" class="dx-gm1 dx-gs">DLS</th><th class="dx-gm1" data-field="k1" data-fmt="int">STK</th><th class="dx-gm1" data-field="th1" data-fmt="int">THS</th><th class="dx-gm1" data-field="np1" data-fmt="int">NP</th>
+            <th data-field="s0" data-fmt="int" class="dx-gs">DLS</th><th data-field="k0" data-fmt="int">STK</th><th data-field="to" data-fmt="f2">T/O</th><th data-field="to_blk" data-fmt="f2">T/O BLK</th><th data-field="th0" data-fmt="int">THS</th><th data-field="qn" data-fmt="int">QN</th><th data-field="qb" data-fmt="int">QB</th><th data-field="np0" data-fmt="int">NP</th>
+            <th data-field="wnp" data-fmt="int" class="dx-gs">W/O NP</th><th data-field="to3" data-fmt="f2">T/O 3</th><th data-field="to3_blk" data-fmt="f2">T/O 3 BLK</th><th class="dx-gba" data-field="wnpb" data-fmt="int">Before</th><th class="dx-gba" data-field="wnpb_pct" data-fmt="pct">Bef. %</th><th class="dx-gba" data-field="wnpa" data-fmt="int">After</th><th class="dx-gba" data-field="wnpa_pct" data-fmt="pct">Aft. %</th>
+          </tr>
+        </thead>
+        <tbody data-draw="p1-body"></tbody>
+      </table>
+    </div>
+    <p class="dx-legend"><span class="dx-chip dx-lo">Under 70% of the block</span><span class="dx-chip dx-hi">Over 130% of the block</span><span class="dx-chip dx-al">Unregistered sales above last month's No Plate</span><span class="dx-chip dx-top">Rank 1 to 10</span><span class="dx-chip dx-jmp">Double-tap STK of the report month to open Dealer Stock Detail</span></p>
+    <p class="dx-abbr">DLS = Dealer Sale · STK = Dealer Stock · THS = TH Sales · QN = Quota Net · QB = Quota Balance · NP = No Plate · W/O NP = DLR Sales without No Plate · Before = sold 2023 to Aug 2024 · After = sold Sep 2024 to now</p>
+    <details class="dx-defs"><summary>How each figure is worked out</summary>
+      <p>T/O is dealer stock divided by the month's sales at the current run-rate: sales to date, divided by selling days so far, times the days in the month. T/O BLK is the same figure for the dealer's whole block. A dealer with no sales this month shows a T/O of 0, as the workbook does.</p>
+      <p>DLR Sales w/o NP counts units sold from 2023 onward that have no number-plate receipt yet. T/O 3 adds them to stock and divides by the average No Plate of the two months before this one.</p>
+      <p>Rank orders dealers by current-month sales across Thailand, or inside their block, TR or province. Dealers with equal sales keep the order of the dealer list, as the workbook does. Rank A/B is the dealer rank on the dealer list.</p>
+      <p>Before and After split the unregistered sales by sale date: 2023 to August 2024, and September 2024 to now. Quota Net less TH Sales less Quota Balance is the quantity not yet delivered.</p>
+    </details>
+  </section>
+
+  <!-- ================= PAGE 2 ================= -->
+  <section id="stock-detail" class="dx-page" role="tabpanel" hidden>
+    <p class="dx-note dx-histnote" id="p2-histnote" hidden>A past month is on show. Its T/O is month-end stock over the whole month's sales. Sales without number plate, T/O 3, Before and After are counts as of today, so they are left empty, and No Plate is held from 2024-M10 on. The sales cube holds no quota for 2022-M11, so quota is empty for that month.</p>
+    <p class="dx-note" id="p2-note" hidden>A filter is on. Every column now counts only the chosen dealers and models, for the dealers on the dealer list.</p>
+    <div class="dx-toolbar">
+      <div class="dx-tgroup"><span class="dx-tlabel">Select Data</span>
+        <div class="dx-seg" role="group" aria-label="Column groups shown"><button type="button" class="dx-segb dx-colt" data-grp="m2" data-order="1" aria-pressed="true"><span data-draw="per-m2" data-source="period" data-field="m2" data-row="0">—</span></button><button type="button" class="dx-segb dx-colt" data-grp="m1" data-order="2" aria-pressed="true"><span data-draw="per-m1" data-source="period" data-field="m1" data-row="0">—</span></button></div></div>
+      </div>
+    <div class="dx-scroll">
+      <table class="dx-table dx-sticky2" data-source="p2_rows" data-row-key="key">
+        <thead>
+          <tr class="dx-gh"><th colspan="2"></th><th class="dx-gm2" colspan="5"><span data-draw="per-m2" data-source="period" data-field="m2" data-row="0">—</span></th><th class="dx-gm1" colspan="5"><span data-draw="per-m1" data-source="period" data-field="m1" data-row="0">—</span></th><th colspan="9"><span data-draw="per-m0" data-source="period" data-field="m0" data-row="0">—</span> · DLS day 1–<span data-draw="lbl-day" data-source="period" data-field="sales_to" data-row="0">—</span> · STK day <span data-draw="lbl-sd" data-source="period" data-field="stock_day" data-row="0">—</span></th></tr>
+          <tr>
+            <th data-field="category" data-fmt="txt" class="dx-c1 dx-l">Category</th><th data-field="key" data-fmt="txt" class="dx-c2b dx-l">Series</th>
+            <th data-field="s2" data-fmt="int" class="dx-gm2 dx-gs">DLS</th><th class="dx-gm2" data-field="k2" data-fmt="int">STK</th><th class="dx-gm2" data-field="to2" data-fmt="f2">T/O</th><th class="dx-gm2" data-field="th2" data-fmt="int">THS</th><th class="dx-gm2" data-field="np2" data-fmt="int">NP</th>
+            <th data-field="s1" data-fmt="int" class="dx-gm1 dx-gs">DLS</th><th class="dx-gm1" data-field="k1" data-fmt="int">STK</th><th class="dx-gm1" data-field="to1" data-fmt="f2">T/O</th><th class="dx-gm1" data-field="th1" data-fmt="int">THS</th><th class="dx-gm1" data-field="np1" data-fmt="int">NP</th>
+            <th data-field="s0" data-fmt="int" class="dx-gs">DLS</th><th data-field="k0" data-fmt="int">STK</th><th data-field="to" data-fmt="f2">T/O</th><th data-field="th0" data-fmt="int">THS</th><th data-field="qn" data-fmt="int">QN</th><th data-field="qb" data-fmt="int">QB</th><th data-field="np0" data-fmt="int">NP</th><th data-field="wnp" data-fmt="int">W/O NP</th><th data-field="to3" data-fmt="f2">T/O 3</th>
+          </tr>
+        </thead>
+        <tbody data-draw="p2-body"></tbody>
+      </table>
+    </div>
+    <p class="dx-legend"><span class="dx-chip dx-lo">T/O under 70% of the total</span><span class="dx-chip dx-hi">T/O over 130% of the total</span><span class="dx-chip dx-al">Unregistered sales above last month's No Plate</span></p>
+    <p class="dx-abbr">DLS = Dealer Sale · STK = Dealer Stock · THS = TH Sales · QN = Quota Net · QB = Quota Balance · NP = No Plate · W/O NP = DLR Sales without No Plate · Before = sold 2023 to Aug 2024 · After = sold Sep 2024 to now</p>
+    <details class="dx-defs"><summary>How each figure is worked out</summary>
+      <p>Stock T/O for a closed month is month-end stock divided by that month's dealer sales. T/O for the current month divides stock by sales at the run-rate, and T/O 3 adds unregistered sales to stock and divides by the average No Plate of the two months before.</p>
+      <p>Series follow the workbook's grouping: older series fold into their successor or into Oths. With no dealer filter this page counts every dealer in the sales cube, as the workbook's sheet does, so its totals run slightly above Sort by Code, which keeps to the dealers on the dealer list.</p>
+    </details>
+  </section>
+
+  <!-- ================= PAGE 3 ================= -->
+  <section id="camp-2www" class="dx-page" role="tabpanel" hidden>
+    <p class="dx-note" id="p3-note" hidden>A model filter is on. Result or quota, number plates, unregistered sales and T/O 3 now count only the chosen models. Dealer targets and the Scoopy and Lead columns are not split by model, so they stay as they are and % THS shows a dash.</p>
+    <div class="dx-toolbar">
+      <div class="dx-tgroup"><span class="dx-tlabel">Select Data</span>
+        <div class="dx-seg" role="group" aria-label="Column groups shown"><button type="button" class="dx-segb dx-colt" data-keep="c_period:m1" data-grp="m1" data-order="2" aria-pressed="true"><span data-draw="lbl-m1" data-source="asof" data-field="m1" data-row="0">—</span></button><button type="button" class="dx-segb dx-colt" data-keep="c_period:m0" data-grp="m0" data-order="3" aria-pressed="true"><span data-draw="lbl-m0" data-source="asof" data-field="m0" data-row="0">—</span></button><button type="button" class="dx-segb dx-colt" data-keep="c_period:both" data-grp="bo" data-order="1" aria-pressed="true">Both months</button></div></div>
+      </div>
+    <div class="dx-scroll">
+      <table class="dx-table dx-sticky3 dx-widekey" data-source="p3_rows" data-row-key="key">
+        <thead>
+          <tr class="dx-gh"><th colspan="6"></th><th class="dx-gm1" colspan="8"><span data-draw="lbl-m1" data-source="asof" data-field="m1" data-row="0">—</span> · <span data-draw="lbl-b1" data-source="asof" data-field="camp_m1_basis" data-row="0">—</span></th><th class="dx-gm0" colspan="8"><span data-draw="lbl-m0" data-source="asof" data-field="m0" data-row="0">—</span> · <span data-draw="lbl-b0" data-source="asof" data-field="camp_m0_basis" data-row="0">—</span></th><th class="dx-gbo" colspan="8">Both months</th><th colspan="3">W/O NP</th></tr>
+          <tr>
+            <th data-field="blk" data-fmt="txt" class="dx-l">BLK</th><th data-field="tr" data-fmt="txt">TR</th><th data-field="key" data-fmt="txt" class="dx-c2 dx-l">Code</th><th data-field="name" data-fmt="txt" class="dx-c3 dx-l">Dealer</th><th data-field="province" data-fmt="txt" class="dx-l dx-pv">Prov.</th><th data-field="grade" data-fmt="txt">A/B</th>
+            <th data-field="tg1" data-fmt="int" class="dx-gm1 dx-gs">TG</th><th class="dx-gm1" data-field="res1" data-fmt="int"><span data-draw="lbl-b1" data-source="asof" data-field="camp_m1_basis" data-row="0">—</span> All</th><th class="dx-gm1" data-field="ths1" data-fmt="pct">% THS</th><th class="dx-gm1" data-field="np1" data-fmt="int">NP</th><th class="dx-gm1" data-field="npp1" data-fmt="pct">% NP</th><th class="dx-gm1" data-field="tgsl1" data-fmt="int">TG S/L</th><th class="dx-gm1" data-field="sl1" data-fmt="int">NP S/L</th><th class="dx-gm1" data-field="slp1" data-fmt="pct">% NP S/L</th>
+            <th data-field="tg0" data-fmt="int" class="dx-gm0 dx-gs">TG</th><th class="dx-gm0" data-field="res0" data-fmt="int"><span data-draw="lbl-b0" data-source="asof" data-field="camp_m0_basis" data-row="0">—</span> All</th><th class="dx-gm0" data-field="ths0" data-fmt="pct">% THS</th><th class="dx-gm0" data-field="np0" data-fmt="int">NP</th><th class="dx-gm0" data-field="npp0" data-fmt="pct">% NP</th><th class="dx-gm0" data-field="tgsl0" data-fmt="int">TG S/L</th><th class="dx-gm0" data-field="sl0" data-fmt="int">NP S/L</th><th class="dx-gm0" data-field="slp0" data-fmt="pct">% NP S/L</th>
+            <th data-field="tgb" data-fmt="int" class="dx-gbo dx-gs">TG</th><th class="dx-gbo" data-field="resb" data-fmt="int">Result + Quota</th><th class="dx-gbo" data-field="thsb" data-fmt="pct">% THS</th><th class="dx-gbo" data-field="npb" data-fmt="int">NP</th><th class="dx-gbo" data-field="nppb" data-fmt="pct">% NP</th><th class="dx-gbo" data-field="tgslb" data-fmt="int">TG S/L</th><th class="dx-gbo" data-field="slb" data-fmt="int">NP S/L</th><th class="dx-gbo" data-field="slpb" data-fmt="pct">% NP S/L</th>
+            <th data-field="wnp" data-fmt="int" class="dx-gs">W/O NP</th><th data-field="to3" data-fmt="f2">T/O 3</th><th data-field="to3_blk" data-fmt="f2">T/O 3 BLK</th>
+          </tr>
+        </thead>
+        <tbody data-draw="p3-body"></tbody>
+      </table>
+    </div>
+    <p class="dx-legend"><span class="dx-chip dx-hi">Under target: % THS and Scoopy Lead under 100%, % NP under 95%, or T/O 3 over 130% of the block</span><span class="dx-chip dx-ok">120% or more</span><span class="dx-chip dx-lo">T/O 3 under 70% of the block</span></p>
+    <p class="dx-abbr">TG = dealer target · THS = TH Sales · NP = number plates · S/L = Scoopy and Lead · W/O NP = DLR Sales without No Plate</p>
+    <details class="dx-defs"><summary>How each figure is worked out</summary>
+      <p>% THS is TH sales to the dealer divided by the dealer target. A month that has ended uses the result, and a month still running uses the quota. % NP is number plates divided by that result or quota. % NP Scoopy Lead is number plates of Scoopy and Lead divided by their target.</p>
+      <p>Both months adds the two months together, so it mixes one month of results with one month of quota while the second month is still running. The campaign covers blocks 1 to 6. Each Total TR and BLK Total row adds up the dealers shown above it. On those rows T/O 3 is that of the whole TR or block from the dealer list, and T/O 3 By BLK on a BLK Total row is the whole network.</p>
+    </details>
+  </section>
+  <!-- ================= MANAGEMENT (Admin) ================= -->
+  <section id="management" class="dx-page" role="tabpanel" hidden></section>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
