@@ -222,7 +222,7 @@
 
   // ---------- Start the dashboard once, for the signed-in user.
   let started = false;
-  const addScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); });
+  const addScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.DLS_VERSION || ''); s.onload = res; s.onerror = rej; document.body.append(s); });
   async function startApp() {
     show('scr-app');
     const p = APP.profile, admin = p.role === 'admin';
