@@ -57,3 +57,6 @@
 .mg-list{margin:0;padding-left:18px;font-size:12px;line-height:1.55}
 .mg-prog{width:100%;accent-color:#cc0000}
 .mg-file{font-size:12.5px}
+.mg-pinbox{border:1px solid #cc0000;border-radius:10px;background:color-mix(in srgb,#cc0000 6%,var(--color-bg));padding:10px 12px;display:flex;flex-direction:column;gap:6px;max-width:420px}
+.mg-pint{margin:0;font-size:13px}
+.mg-pinv{margin:0;font-size:30px;font-weight:800;letter-spacing:.25em;font-variant-numeric:tabular-nums;color:#cc0000}

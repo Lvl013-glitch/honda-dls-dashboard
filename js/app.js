@@ -8,7 +8,9 @@
   const $ = (id) => document.getElementById(id);
   const show = (id) => SCREENS.forEach((s) => { const el = $(s); if (el) el.hidden = s !== id; });
   const say = (id, text) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = !text; };
-  const emailOf = (u) => String(u || '').trim().toLowerCase() + '@' + DOMAIN;
+  // A User ID's sign-in e-mail; each Re-PIN moves it to a new generation: <user>.g<n>@…
+  const emailOf = (u, gen) => String(u || '').trim().toLowerCase() + (Number(gen) > 0 ? '.g' + Number(gen) : '') + '@' + DOMAIN;
+  const genOf = async (u) => { try { const s = await firebase.firestore().doc('logins/' + String(u).trim().toLowerCase()).get(); return s.exists ? Number(s.data().gen) || 0 : 0; } catch (e) { return 0; } };
   const validUser = (u) => /^[a-z0-9._-]{3,30}$/i.test(String(u || '').trim());
   const validPin = (p) => /^\d{6}$/.test(String(p || ''));
 
@@ -60,7 +62,7 @@
     if (!validUser(u)) return say('login-msg', 'User ID: 3–30 letters, digits, dot, dash or underscore.');
     if (!validPin(pin)) return say('login-msg', 'PIN must be 6 digits.');
     say('login-msg', ''); $('login-go').disabled = true; pendingLogin = true;
-    try { await auth.signInWithEmailAndPassword(emailOf(u), pin); }
+    try { await auth.signInWithEmailAndPassword(emailOf(u, await genOf(u)), pin); }
     catch (err) { pendingLogin = false; say('login-msg', /too-many/.test(err.code) ? 'Too many tries. Wait a few minutes and try again.' : 'User ID or PIN is not right.'); }
     finally { $('login-go').disabled = false; }
   });
@@ -75,7 +77,7 @@
     if (pin !== pin2) return say('setup-msg', 'The two PINs are not the same.');
     say('setup-msg', ''); pendingLogin = true; settingUp = true;
     try {
-      const cred = await auth.createUserWithEmailAndPassword(emailOf(u), pin);
+      const cred = await auth.createUserWithEmailAndPassword(emailOf(u, 0), pin);
       const b = db.batch();
       b.set(db.doc('users/' + cred.user.uid), {user: u.toLowerCase(), name, role: 'admin', active: true, createdAt: TS(), createdBy: 'setup'});
       b.set(db.doc('config/bootstrap'), {uid: cred.user.uid, at: TS()});

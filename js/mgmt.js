@@ -69,48 +69,86 @@
   }
 
   // ---------- Users and PIN
+  // A random 6-digit PIN, never all one digit or a run like 123456.
+  const randPin = () => {
+    const a = new Uint32Array(1); let p;
+    do { crypto.getRandomValues(a); p = String(a[0] % 1000000).padStart(6, '0'); } while (/^(\d)\1{5}$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p));
+    return p;
+  };
+  // The PIN shown once to the Admin, to hand to the user.
+  const pinBox = h('div', {class: 'mg-pinbox', hidden: true});
+  const showPin = (user, pin, what) => {
+    const copy = h('button', {type: 'button', class: 'dx-act'}, 'Copy');
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pin); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Select and copy'; } });
+    pinBox.replaceChildren(h('p', {class: 'mg-pint'}, what + ' for ', h('b', {text: user}), ':'), h('p', {class: 'mg-pinv', text: pin}), h('div', {class: 'ap-row'}, copy, h('button', {type: 'button', class: 'dx-act', onclick: () => { pinBox.hidden = true; pinBox.replaceChildren(); }}, 'Done')),
+      h('p', {class: 'mg-foot', text: 'Shown this once only. Give it to the user; they can change it with Change PIN after signing in.'}));
+    pinBox.hidden = false; pinBox.scrollIntoView({block: 'nearest'});
+  };
+  const second = () => firebase.apps.find((a) => a.name === 'add-user') || firebase.initializeApp(APP.CFG, 'add-user');
+
   function users() {
-    const c = card('mg-users', 'Users and PIN', 'Add Members and Admins, change roles, turn access off');
+    const c = card('mg-users', 'Users and PIN', 'Add Members and Admins with a random PIN, Re-PIN, change roles, turn access off');
     const m = msg(), out = h('div');
     const fUser = h('input', {class: 'mg-input', placeholder: 'User ID', autocapitalize: 'none', spellcheck: 'false'});
     const fName = h('input', {class: 'mg-input', placeholder: 'Name'});
     const fRole = h('select', {class: 'dash-select'}, h('option', {value: 'member'}, 'Member'), h('option', {value: 'admin'}, 'Admin'));
-    const fPin = h('input', {class: 'mg-input mg-pin', type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: 'PIN 6 digits', autocomplete: 'new-password'});
     const load = async () => {
       try {
         const s = await db.collection('users').get();
-        const rows = s.docs.map((d) => ({uid: d.id, ...d.data()})).sort((a, b) => String(a.user).localeCompare(String(b.user)));
-        out.replaceChildren(table([['User ID'], ['Name'], ['Role'], ['Access'], ['Added'], ['']], rows, (r) => {
+        // A profile replaced by a Re-PIN is kept for the record but not listed.
+        const rows = s.docs.map((d) => ({uid: d.id, ...d.data()})).filter((r) => !r.replacedBy).sort((a, b) => String(a.user).localeCompare(String(b.user)));
+        out.replaceChildren(table([['User ID'], ['Name'], ['Role'], ['Access'], ['PIN'], ['Added'], ['']], rows, (r) => {
           const me = r.uid === APP.profile.uid;
           const role = h('select', {class: 'dash-select', disabled: me}, h('option', {value: 'member'}, 'Member'), h('option', {value: 'admin'}, 'Admin'));
           role.value = r.role;
           role.addEventListener('change', async () => { await db.doc('users/' + r.uid).update({role: role.value}); note('Role changed', r.user + ' → ' + role.value); tell(m, r.user + ' is now ' + role.value + '.', true); });
           const act = h('button', {type: 'button', class: 'dx-act' + (r.active ? '' : ' mg-off'), disabled: me}, r.active ? 'On' : 'Off');
           act.addEventListener('click', async () => { await db.doc('users/' + r.uid).update({active: !r.active}); note(r.active ? 'Access turned off' : 'Access turned on', r.user); load(); });
-          return h('tr', {}, td(r.user), td(r.name), h('td', {class: 'dx-t'}, role), h('td', {class: 'dx-t'}, act), td(when(r.createdAt)), td(me ? 'You' : ''));
+          // Re-PIN asks for a second tap, so one stray tap changes nothing.
+          const re = h('button', {type: 'button', class: 'dx-act', disabled: me, title: me ? 'Use Change PIN for your own PIN' : 'Give this user a new random PIN'}, '↻ Re-PIN');
+          let armed = null;
+          re.addEventListener('click', async () => {
+            if (!armed) { re.textContent = 'Tap again to confirm'; re.classList.add('mg-off'); armed = setTimeout(() => { armed = null; re.textContent = '↻ Re-PIN'; re.classList.remove('mg-off'); }, 4000); return; }
+            clearTimeout(armed); armed = null; re.disabled = true; re.textContent = 'Working…';
+            try { const pin = await rePin(r); showPin(r.user, pin, 'New PIN'); tell(m, ''); load(); }
+            catch (e) { tell(m, 'Could not Re-PIN: ' + e.message); re.disabled = false; re.textContent = '↻ Re-PIN'; }
+          });
+          return h('tr', {}, td(r.user), td(r.name), h('td', {class: 'dx-t'}, role), h('td', {class: 'dx-t'}, act), h('td', {class: 'dx-t'}, re), td(when(r.rePinAt || r.createdAt)), td(me ? 'You' : ''));
         }));
       } catch (e) { tell(m, 'Could not read users: ' + e.message); }
     };
+    // A new PIN: a new sign-in account for the same User ID; the old account's profile is turned off at once.
+    const rePin = async (r) => {
+      const gen = (Number(r.gen) || 0) + 1, pin = randPin(), two = second();
+      const cred = await two.auth().createUserWithEmailAndPassword(APP.emailOf(r.user, gen), pin);
+      await two.auth().signOut();
+      const b = db.batch();
+      b.set(db.doc('users/' + cred.user.uid), {user: r.user, name: r.name || '', role: r.role, active: r.active !== false, gen, createdAt: r.createdAt || TS(), createdBy: r.createdBy || '', rePinAt: TS(), rePinBy: APP.profile.user});
+      b.update(db.doc('users/' + r.uid), {active: false, replacedBy: cred.user.uid});
+      b.set(db.doc('logins/' + r.user), {gen});
+      await b.commit();
+      note('PIN reset', r.user);
+      return pin;
+    };
     const add = async () => {
-      const u = fUser.value.trim().toLowerCase(), name = fName.value.trim(), pin = fPin.value;
+      const u = fUser.value.trim().toLowerCase(), name = fName.value.trim(), pin = randPin();
       if (!APP.validUser(u)) return tell(m, 'User ID: 3–30 letters, digits, dot, dash or underscore.');
       if (!name) return tell(m, 'Enter a name.');
-      if (!APP.validPin(pin)) return tell(m, 'PIN must be 6 digits.');
       tell(m, 'Adding…', true);
       try {
-        // A second Firebase app makes the new account without signing the Admin out.
-        const two = firebase.apps.find((a) => a.name === 'add-user') || firebase.initializeApp(APP.CFG, 'add-user');
-        const cred = await two.auth().createUserWithEmailAndPassword(APP.emailOf(u), pin);
+        const two = second();
+        const cred = await two.auth().createUserWithEmailAndPassword(APP.emailOf(u, 0), pin);
         await two.auth().signOut();
-        await db.doc('users/' + cred.user.uid).set({user: u, name, role: fRole.value, active: true, createdAt: TS(), createdBy: APP.profile.user});
+        await db.doc('users/' + cred.user.uid).set({user: u, name, role: fRole.value, active: true, gen: 0, createdAt: TS(), createdBy: APP.profile.user});
         note('User added', u + ' (' + fRole.value + ')');
-        tell(m, 'Added ' + u + '. Give them the User ID and PIN; they can change the PIN after signing in.', true);
-        fUser.value = ''; fName.value = ''; fPin.value = '';
+        tell(m, 'Added ' + u + '.', true);
+        showPin(u, pin, 'PIN');
+        fUser.value = ''; fName.value = '';
         load();
-      } catch (e) { tell(m, e.code === 'auth/email-already-in-use' ? 'That User ID is taken. Pick another, or turn the old one back on.' : 'Could not add: ' + e.message); }
+      } catch (e) { tell(m, e.code === 'auth/email-already-in-use' ? 'That User ID is taken. Pick another, or use Re-PIN on it.' : 'Could not add: ' + e.message); }
     };
-    c.body.append(h('div', {class: 'ap-row mg-form'}, fUser, fName, fRole, fPin, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: add}, '+ Add user')), m, out,
-      h('p', {class: 'mg-foot', text: 'A forgotten PIN cannot be read back. Turn that User ID off and add a new one, or reset the password in the Firebase console (Authentication). Each user can change their own PIN from Change PIN.'}));
+    c.body.append(h('div', {class: 'ap-row mg-form'}, fUser, fName, fRole, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: add}, '+ Add user (random PIN)')), m, pinBox, out,
+      h('p', {class: 'mg-foot', text: 'Each new user gets a random 6-digit PIN, shown here once. Forgotten PIN: Re-PIN gives that User ID a new random PIN and the old PIN stops working. Users can change their own PIN with Change PIN.'}));
     load();
     return c.d;
   }

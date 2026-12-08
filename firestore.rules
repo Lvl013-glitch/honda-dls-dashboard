@@ -42,6 +42,12 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Which sign-in generation a User ID is on (moves on each Re-PIN): read before sign-in, written by Admins.
+    match /logins/{user} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
     // Change history: Admins only.
     match /changes/{id} {
       allow read, create: if admin();

@@ -28,6 +28,6 @@ Upload the new package (`DLS Data Vn.json`) at Management → Data update. The *
 ## Notes
 
 - A User ID becomes the sign-in e-mail `<userid>@honda-dls.app` inside Firebase; the PIN is the password (6 digits).
-- A forgotten PIN cannot be read back: turn that User ID off and add a new one, or reset its password in Firebase console → Authentication. Users change their own PIN with **Change PIN**.
+- New users get a random 6-digit PIN, shown once to the Admin. A forgotten PIN: **Re-PIN** (Management → Users and PIN) gives a new random PIN and the old one stops working. Users change their own PIN with **Change PIN**.
 - The IP address in User tracking is the public address the browser reports at sign-in (api64.ipify.org, with other services as fallbacks); people on one company network share an address.
 - Install as an app: **Install** button (Chrome/Edge/Android install directly; iPad/iPhone: Safari → Share → Add to Home Screen).
