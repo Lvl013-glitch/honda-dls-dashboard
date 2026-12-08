@@ -211,7 +211,7 @@
 
   // ---------- Data upload
   function upload() {
-    const c = card('mg-upload', 'Data update', 'Upload the data package file (DLS Data Vn.json) that comes with each update');
+    const c = card('mg-upload', 'Data update', 'Upload the data package files (DLS Data Vn part k.json) that come with each update, part 1 first');
     const file = h('input', {type: 'file', accept: '.json,application/json', class: 'mg-file'});
     const m = msg(), bar = h('progress', {class: 'mg-prog', max: '100', value: '0', hidden: true});
     const go = async () => {
@@ -219,16 +219,18 @@
       if (!f) return tell(m, 'Choose the package file first.');
       let pkg;
       try { pkg = JSON.parse(await f.text()); } catch (e) { return tell(m, 'That file is not a data package.'); }
-      if (!pkg || !pkg.files || !pkg.files.dealers) return tell(m, 'That file is not a data package.');
+      if (!pkg || pkg.kind !== 'honda-dls-data' || !pkg.files || !Object.keys(pkg.files).length) return tell(m, 'That file is not a data package.');
+      const part = pkg.parts > 1 ? ' (part ' + pkg.part + ' of ' + pkg.parts + ')' : '';
+      const full = !!pkg.files.dealers;
       const names = Object.keys(pkg.files);
-      tell(m, 'Comparing with the data now online…', true);
+      tell(m, full ? 'Comparing with the data now online…' : 'Uploading' + part + '…', true);
       const parse = async (b64) => APP.parseCSV(await APP.gunzip(b64));
       const old = {};
-      for (const n of ['dealers', 'skus', 'months', 'asof']) { try { old[n] = await APP.fetchSet(n); } catch (e) { old[n] = null; } }
+      if (full) for (const n of ['dealers', 'skus', 'months', 'asof']) { try { old[n] = await APP.fetchSet(n); } catch (e) { old[n] = null; } }
       const nw = {};
-      for (const n of ['dealers', 'skus', 'months', 'asof']) nw[n] = pkg.files[n] ? await parse(pkg.files[n]) : null;
+      if (full) for (const n of ['dealers', 'skus', 'months', 'asof']) nw[n] = pkg.files[n] ? await parse(pkg.files[n]) : null;
       const sum = {version: pkg.version || '', builtAt: pkg.builtAt || ''};
-      if (!old.dealers) sum.first = true;
+      if (!full) { /* a later part: months only, no summary */ } else if (!old.dealers) sum.first = true;
       else {
         const dOld = new Map(old.dealers.map((r) => [r.code, r.name])), dNew = new Map(nw.dealers.map((r) => [r.code, r.name]));
         sum.dealersAdded = [...dNew].filter(([k]) => !dOld.has(k)).map(([k, v]) => k + ' ' + v);
@@ -249,11 +251,15 @@
           await db.doc('data/' + names[i]).set({gz: pkg.files[names[i]], at: TS(), by: APP.profile.user, version: pkg.version || ''});
           bar.value = Math.round(((i + 1) / names.length) * 100);
         }
-        await db.doc('config/meta').set({version: pkg.version || '', builtAt: pkg.builtAt || '', uploadedAt: TS(), by: APP.profile.user});
-        await db.collection('changes').add({type: 'data', summary: sum, by: APP.profile.user, at: TS()});
-        tell(m, 'Done: ' + names.length + ' datasets uploaded. Reloading the dashboard…', true);
-        if (MGMT.reloadSummary) MGMT.reloadSummary();
-        setTimeout(() => location.reload(), 1500);
+        if (full) {
+          await db.doc('config/meta').set({version: pkg.version || '', builtAt: pkg.builtAt || '', uploadedAt: TS(), by: APP.profile.user});
+          await db.collection('changes').add({type: 'data', summary: sum, by: APP.profile.user, at: TS()});
+          if (MGMT.reloadSummary) MGMT.reloadSummary();
+        }
+        const last = !(pkg.parts > 1) || pkg.part === pkg.parts;
+        tell(m, 'Done' + part + ': ' + names.length + ' datasets uploaded.' + (last ? ' Reloading the dashboard…' : ' Now upload the next part.'), true);
+        file.value = ''; bar.hidden = true;
+        if (last) setTimeout(() => location.reload(), 1500);
       } catch (e) { tell(m, 'Upload stopped: ' + e.message + '. Upload the same file again to finish.'); }
     };
     c.body.append(h('div', {class: 'ap-row'}, file, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: go}, 'Upload')), bar, m,
