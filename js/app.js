@@ -55,15 +55,17 @@
   };
 
   // ---------- Sign-in, first Admin, PIN change.
-  let pendingLogin = false;
+  let pendingLogin = false, typedPin = null;
+  // The PIN register: pins/<User ID> = {user, pin, at, by}; Admins read it in Management.
+  APP.savePin = (user, pin, by) => db.doc('pins/' + String(user).toLowerCase()).set({user: String(user).toLowerCase(), pin, at: TS(), by: by || user}).catch((e) => console.warn('PIN register:', e.message));
   $('form-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const u = $('login-user').value, pin = $('login-pin').value;
     if (!validUser(u)) return say('login-msg', 'User ID: 3–30 letters, digits, dot, dash or underscore.');
     if (!validPin(pin)) return say('login-msg', 'PIN must be 6 digits.');
-    say('login-msg', ''); $('login-go').disabled = true; pendingLogin = true;
+    say('login-msg', ''); $('login-go').disabled = true; pendingLogin = true; typedPin = pin;
     try { await auth.signInWithEmailAndPassword(emailOf(u, await genOf(u)), pin); }
-    catch (err) { pendingLogin = false; say('login-msg', /too-many/.test(err.code) ? 'Too many tries. Wait a few minutes and try again.' : 'User ID or PIN is not right.'); }
+    catch (err) { pendingLogin = false; typedPin = null; say('login-msg', /too-many/.test(err.code) ? 'Too many tries. Wait a few minutes and try again.' : 'User ID or PIN is not right.'); }
     finally { $('login-go').disabled = false; }
   });
   $('go-setup').addEventListener('click', () => show('scr-setup'));
@@ -75,7 +77,7 @@
     if (!name) return say('setup-msg', 'Enter a name.');
     if (!validPin(pin)) return say('setup-msg', 'PIN must be 6 digits.');
     if (pin !== pin2) return say('setup-msg', 'The two PINs are not the same.');
-    say('setup-msg', ''); pendingLogin = true; settingUp = true;
+    say('setup-msg', ''); pendingLogin = true; settingUp = true; typedPin = pin;
     try {
       const cred = await auth.createUserWithEmailAndPassword(emailOf(u, 0), pin);
       const b = db.batch();
@@ -102,6 +104,7 @@
       const u = auth.currentUser;
       await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, o));
       await u.updatePassword(n);
+      await APP.savePin(APP.profile.user, n, APP.profile.user);
       APP.log('pin-change'); pinSheet.hidden = true;
     } catch (err) { say('pin-msg', /wrong-password|invalid-credential|invalid-login/.test(err.code) ? 'Current PIN is not right.' : 'Could not change the PIN: ' + (err.message || err)); }
   });
@@ -123,10 +126,11 @@
     let snap;
     try { snap = await db.doc('users/' + user.uid).get(); } catch (e) { snap = null; }
     if (!snap || !snap.exists || snap.data().active !== true) {
-      await auth.signOut();
+      typedPin = null; await auth.signOut();
       say('login-msg', 'This account is not active. Ask an Admin.'); show('scr-login'); return;
     }
     APP.profile = {uid: user.uid, ...snap.data()};
+    if (typedPin) { APP.savePin(APP.profile.user, typedPin, APP.profile.user); typedPin = null; }
     const fresh = pendingLogin; pendingLogin = false;
     if (fresh || !sessionStorage.getItem('dls-open-' + user.uid)) { sessionStorage.setItem('dls-open-' + user.uid, '1'); APP.log(fresh ? 'login' : 'open'); }
     startApp();

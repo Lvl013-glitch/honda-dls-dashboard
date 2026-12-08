@@ -48,6 +48,12 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // PIN register: Admins read and write every entry; each active user writes only their own (at sign-in and Change PIN).
+    match /pins/{user} {
+      allow read: if admin();
+      allow write: if admin() || (active() && get(me()).data.user == user && request.resource.data.user == user);
+    }
+
     // Change history: Admins only.
     match /changes/{id} {
       allow read, create: if admin();

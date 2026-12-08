@@ -81,7 +81,7 @@
     const copy = h('button', {type: 'button', class: 'dx-act'}, 'Copy');
     copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pin); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Select and copy'; } });
     pinBox.replaceChildren(h('p', {class: 'mg-pint'}, what + ' for ', h('b', {text: user}), ':'), h('p', {class: 'mg-pinv', text: pin}), h('div', {class: 'ap-row'}, copy, h('button', {type: 'button', class: 'dx-act', onclick: () => { pinBox.hidden = true; pinBox.replaceChildren(); }}, 'Done')),
-      h('p', {class: 'mg-foot', text: 'Shown this once only. Give it to the user; they can change it with Change PIN after signing in.'}));
+      h('p', {class: 'mg-foot', text: 'Saved in the PIN register. Give it to the user; they can change it with Change PIN after signing in.'}));
     pinBox.hidden = false; pinBox.scrollIntoView({block: 'nearest'});
   };
   const second = () => firebase.apps.find((a) => a.name === 'add-user') || firebase.initializeApp(APP.CFG, 'add-user');
@@ -94,10 +94,11 @@
     const fRole = h('select', {class: 'dash-select'}, h('option', {value: 'member'}, 'Member'), h('option', {value: 'admin'}, 'Admin'));
     const load = async () => {
       try {
-        const s = await db.collection('users').get();
+        const [s, ps] = await Promise.all([db.collection('users').get(), db.collection('pins').get().catch(() => null)]);
+        const pins = {}; if (ps) ps.docs.forEach((d) => { pins[d.id] = d.data(); });
         // A profile replaced by a Re-PIN is kept for the record but not listed.
         const rows = s.docs.map((d) => ({uid: d.id, ...d.data()})).filter((r) => !r.replacedBy).sort((a, b) => String(a.user).localeCompare(String(b.user)));
-        out.replaceChildren(table([['User ID'], ['Name'], ['Role'], ['Access'], ['PIN'], ['Added'], ['']], rows, (r) => {
+        out.replaceChildren(table([['User ID'], ['Name'], ['Role'], ['Access'], ['PIN'], ['PIN set'], [''], ['Added'], ['']], rows, (r) => {
           const me = r.uid === APP.profile.uid;
           const role = h('select', {class: 'dash-select', disabled: me}, h('option', {value: 'member'}, 'Member'), h('option', {value: 'admin'}, 'Admin'));
           role.value = r.role;
@@ -113,7 +114,9 @@
             try { const pin = await rePin(r); showPin(r.user, pin, 'New PIN'); tell(m, ''); load(); }
             catch (e) { tell(m, 'Could not Re-PIN: ' + e.message); re.disabled = false; re.textContent = '↻ Re-PIN'; }
           });
-          return h('tr', {}, td(r.user), td(r.name), h('td', {class: 'dx-t'}, role), h('td', {class: 'dx-t'}, act), h('td', {class: 'dx-t'}, re), td(when(r.rePinAt || r.createdAt)), td(me ? 'You' : ''));
+          const pv = pins[String(r.user).toLowerCase()];
+          const pinCell = h('td', {class: 'dx-t mg-pin'}, pv ? h('button', {type: 'button', class: 'mg-pinshow', title: 'Tap to show or hide', onclick: (e) => { const b = e.currentTarget; const on = b.dataset.on !== '1'; b.dataset.on = on ? '1' : '0'; b.textContent = on ? pv.pin : '••••••'; }}, '••••••') : h('span', {class: 'mg-muted', text: '— (signs in next)'}));
+          return h('tr', {}, td(r.user), td(r.name), h('td', {class: 'dx-t'}, role), h('td', {class: 'dx-t'}, act), pinCell, td(pv ? when(pv.at) + ' · ' + (pv.by || '') : ''), h('td', {class: 'dx-t'}, re), td(when(r.rePinAt || r.createdAt)), td(me ? 'You' : ''));
         }));
       } catch (e) { tell(m, 'Could not read users: ' + e.message); }
     };
@@ -126,6 +129,7 @@
       b.set(db.doc('users/' + cred.user.uid), {user: r.user, name: r.name || '', role: r.role, active: r.active !== false, gen, createdAt: r.createdAt || TS(), createdBy: r.createdBy || '', rePinAt: TS(), rePinBy: APP.profile.user});
       b.update(db.doc('users/' + r.uid), {active: false, replacedBy: cred.user.uid});
       b.set(db.doc('logins/' + r.user), {gen});
+      b.set(db.doc('pins/' + String(r.user).toLowerCase()), {user: String(r.user).toLowerCase(), pin, at: TS(), by: APP.profile.user});
       await b.commit();
       note('PIN reset', r.user);
       return pin;
@@ -140,6 +144,7 @@
         const cred = await two.auth().createUserWithEmailAndPassword(APP.emailOf(u, 0), pin);
         await two.auth().signOut();
         await db.doc('users/' + cred.user.uid).set({user: u, name, role: fRole.value, active: true, gen: 0, createdAt: TS(), createdBy: APP.profile.user});
+        await db.doc('pins/' + u).set({user: u, pin, at: TS(), by: APP.profile.user});
         note('User added', u + ' (' + fRole.value + ')');
         tell(m, 'Added ' + u + '.', true);
         showPin(u, pin, 'PIN');
@@ -148,7 +153,7 @@
       } catch (e) { tell(m, e.code === 'auth/email-already-in-use' ? 'That User ID is taken. Pick another, or use Re-PIN on it.' : 'Could not add: ' + e.message); }
     };
     c.body.append(h('div', {class: 'ap-row mg-form'}, fUser, fName, fRole, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: add}, '+ Add user (random PIN)')), m, pinBox, out,
-      h('p', {class: 'mg-foot', text: 'Each new user gets a random 6-digit PIN, shown here once. Forgotten PIN: Re-PIN gives that User ID a new random PIN and the old PIN stops working. Users can change their own PIN with Change PIN.'}));
+      h('p', {class: 'mg-foot', text: 'Each new user gets a random 6-digit PIN. Every PIN is kept in the PIN register (Admins only): tap •••••• to show it. It updates on Add, Re-PIN, Change PIN and each sign-in. Forgotten PIN: Re-PIN gives a new random PIN and the old one stops working.'}));
     load();
     return c.d;
   }
