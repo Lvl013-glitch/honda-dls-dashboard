@@ -113,7 +113,11 @@
     await enter(user);
   });
 
+  let lastEnter = {uid: '', at: 0};
   async function enter(user) {
+    // Firebase can report the same sign-in twice (after first-Admin setup, for one): count it once.
+    if (lastEnter.uid === user.uid && Date.now() - lastEnter.at < 5000) return;
+    lastEnter = {uid: user.uid, at: Date.now()};
     let snap;
     try { snap = await db.doc('users/' + user.uid).get(); } catch (e) { snap = null; }
     if (!snap || !snap.exists || snap.data().active !== true) {
