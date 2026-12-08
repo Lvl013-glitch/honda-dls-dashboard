@@ -63,7 +63,7 @@
     };
     find.addEventListener('input', draw);
     c.body.append(h('div', {class: 'ap-row'}, find, h('button', {type: 'button', class: 'dx-act', onclick: load}, 'Refresh')), m, out,
-      h('p', {class: 'mg-foot', text: 'IP address is the public address the browser reports at sign-in (from api.ipify.org); behind a company network many users share one.'}));
+      h('p', {class: 'mg-foot', text: 'IP address is the public address of the network the user signs in from, read from public IP services at sign-in and at each new browser session; people on one company network share an address. A dash means every IP service was blocked on that device.'}));
     load();
     return c.d;
   }

@@ -19,12 +19,27 @@
   const APP = window.APP = {auth, db, CFG, DOMAIN, emailOf, validUser, validPin, TS, profile: null};
 
   // ---------- Who is signing in: IP as the browser sees it, and the device.
+  // Several services in turn, since ad blockers and company networks often block one of them.
+  const IP_SOURCES = [
+    ['https://api64.ipify.org?format=json', (j) => j.ip],
+    ['https://api.ipify.org?format=json', (j) => j.ip],
+    ['https://ipapi.co/json/', (j) => j.ip],
+    ['https://api.seeip.org/jsonip', (j) => j.ip],
+    ['https://ipwho.is/', (j) => j.ip],
+  ];
+  let ipCache = null;
   APP.ip = async () => {
-    try {
-      const c = new AbortController(); const t = setTimeout(() => c.abort(), 3500);
-      const r = await fetch('https://api.ipify.org?format=json', {signal: c.signal, cache: 'no-store'}); clearTimeout(t);
-      return (await r.json()).ip || '';
-    } catch (e) { return ''; }
+    if (ipCache) return ipCache;
+    for (const [url, pick] of IP_SOURCES) {
+      try {
+        const c = new AbortController(); const t = setTimeout(() => c.abort(), 3000);
+        const r = await fetch(url, {signal: c.signal, cache: 'no-store'}); clearTimeout(t);
+        if (!r.ok) continue;
+        const ip = pick(await r.json());
+        if (ip) { ipCache = String(ip); return ipCache; }
+      } catch (e) { /* try the next service */ }
+    }
+    return '';
   };
   const device = () => {
     const ua = navigator.userAgent || '';
