@@ -348,6 +348,9 @@ dash.draw('f3-period', (sel) => {
   sel.onchange = () => dash.setParams({c_period: sel.value});
 });
 document.querySelectorAll('.dx-fbox select, .dx-toolbar select').forEach((s) => s.addEventListener('change', () => fitSoon(300)));
+// Picking a ranking scope while the list is in code order switches it to the ranking, so Order can be used too.
+const scopeSel = document.querySelector('#p1-sort select[data-param="scope"]');
+if (scopeSel) scopeSel.addEventListener('change', () => { if (dx.param('sort') !== 'sales') dash.setParams({sort: 'sales'}); });
 
 // The header stays on screen; the tables take the height left under it.
 const dxRoot = document.querySelector('.dx'), head = document.getElementById('dx-head');
