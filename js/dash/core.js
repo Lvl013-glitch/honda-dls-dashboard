@@ -82,6 +82,8 @@ dx.multi = (name, param, sources, anyLabel, opts, resets) => dash.draw(name, (bo
     find.type = 'search'; find.className = 'dx-msq'; find.placeholder = 'Search'; find.value = dx.ms.query[name] || '';
     find.setAttribute('aria-label', 'Search the list');
     find.addEventListener('input', () => { dx.ms.query[name] = find.value; apply(find.value); });
+    find.addEventListener('focus', () => { dx.ms.typing = name; });
+    find.addEventListener('blur', () => { if (dx.ms.typing === name) dx.ms.typing = null; });
     pane.append(find);
   }
   const ul = document.createElement('div');
@@ -104,7 +106,17 @@ dx.multi = (name, param, sources, anyLabel, opts, resets) => dash.draw(name, (bo
   }
   det.append(pane);
   det.addEventListener('toggle', () => { if (det.open) dx.ms.open = name; else if (dx.ms.open === name) dx.ms.open = null; });
+  // Opening a list that has a search box puts the cursor in it during the tap itself, so a tablet or phone shows its keyboard.
+  sum.addEventListener('click', (e) => {
+    const q = pane.querySelector('.dx-msq');
+    if (det.open || !q) return;
+    e.preventDefault(); det.open = true; dx.ms.open = name;
+    q.focus({preventScroll: true});
+  });
   box.replaceChildren(det);
+  // A redraw while typing keeps the cursor in the search box.
+  const q2 = pane.querySelector('.dx-msq');
+  if (q2 && det.open && dx.ms.typing === name) { q2.focus({preventScroll: true}); const n = q2.value.length; try { q2.setSelectionRange(n, n); } catch (e) { /* search inputs in some browsers */ } }
   if (dx.ms.query[name]) apply(dx.ms.query[name]);
   if (dx.ms.scroll[name]) ul.scrollTop = dx.ms.scroll[name];
   const f = box.closest('.dx-f');
