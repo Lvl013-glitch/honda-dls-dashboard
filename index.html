@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css?v=20261208i">
-<link rel="stylesheet" href="css/style.css?v=20261208i">
-<link rel="stylesheet" href="css/app.css?v=20261208i">
+<link rel="stylesheet" href="css/shell.css?v=20261208j">
+<link rel="stylesheet" href="css/style.css?v=20261208j">
+<link rel="stylesheet" href="css/app.css?v=20261208j">
 </head>
 <body>
 <!-- Firebase is not set up yet -->
@@ -43,6 +43,7 @@
     <p class="ap-text">Sign in with your User ID and 6-digit PIN.</p>
     <label class="ap-field"><span>User ID</span><input id="login-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="ap-field"><span>PIN</span><input id="login-pin" name="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required></label>
+    <label class="ap-keep"><input type="checkbox" id="login-keep" checked> <span>Stay signed in on this device<small>No PIN needed next time on this iPad / phone / PC until you tap Log out. Untick on a shared device.</small></span></label>
     <p class="ap-msg" id="login-msg" role="alert" hidden></p>
     <button type="submit" class="ap-btn ap-primary" id="login-go">Sign in</button>
     <p class="ap-roles"><span class="ap-tag">Member</span> Sort by Code · Dealer Stock Detail · Campaign <br><span class="ap-tag ap-tag-a">Admin</span> + Management</p>
@@ -88,6 +89,7 @@
       <p class="dx-upd" data-draw="upd" data-source="period" aria-label="Data dates">—</p>
       <div class="dx-acts">
         <span class="dx-user" id="app-user"></span>
+        <button type="button" class="dx-act" id="btn-refresh" title="Reload the app and the latest data"><span aria-hidden="true">⟳</span> Refresh</button>
         <button type="button" class="dx-act" id="btn-install" aria-haspopup="dialog"><span aria-hidden="true">⤓</span> Install</button>
         <button type="button" class="dx-act" id="btn-full" aria-pressed="false"><span class="dx-full-on"><span aria-hidden="true">⛶</span> Full screen</span><span class="dx-full-off" hidden><span aria-hidden="true">⛶</span> Exit full screen</span></button>
         <button type="button" class="dx-act" id="btn-pin">Change PIN</button>
@@ -322,7 +324,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=20261208i"></script>
-<script src="js/app.js?v=20261208i"></script>
+<script src="js/firebase-config.js?v=20261208j"></script>
+<script src="js/app.js?v=20261208j"></script>
 </body>
 </html>

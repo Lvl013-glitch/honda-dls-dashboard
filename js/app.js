@@ -64,10 +64,15 @@
     if (!validUser(u)) return say('login-msg', 'User ID: 3–30 letters, digits, dot, dash or underscore.');
     if (!validPin(pin)) return say('login-msg', 'PIN must be 6 digits.');
     say('login-msg', ''); $('login-go').disabled = true; pendingLogin = true; typedPin = pin;
+    // Stay signed in: the sign-in is kept on this device until Log out; otherwise only until the app is closed.
+    const keep = $('login-keep').checked;
+    try { localStorage.setItem('dls-keep', keep ? '1' : '0'); if (keep) localStorage.setItem('dls-last-user', u.trim().toLowerCase()); else localStorage.removeItem('dls-last-user'); } catch (x) { /* private mode */ }
+    try { await auth.setPersistence(keep ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION); } catch (x) { /* keeps the default */ }
     try { await auth.signInWithEmailAndPassword(emailOf(u, await genOf(u)), pin); }
     catch (err) { pendingLogin = false; typedPin = null; say('login-msg', /too-many/.test(err.code) ? 'Too many tries. Wait a few minutes and try again.' : 'User ID or PIN is not right.'); }
     finally { $('login-go').disabled = false; }
   });
+  try { const k = localStorage.getItem('dls-keep'); $('login-keep').checked = k !== '0'; const lu = localStorage.getItem('dls-last-user'); if (lu && k !== '0') $('login-user').value = lu; } catch (x) { /* private mode */ }
   $('go-setup').addEventListener('click', () => show('scr-setup'));
   $('back-login').addEventListener('click', () => show('scr-login'));
   $('form-setup').addEventListener('submit', async (e) => {
@@ -135,6 +140,13 @@
     if (fresh || !sessionStorage.getItem('dls-open-' + user.uid)) { sessionStorage.setItem('dls-open-' + user.uid, '1'); APP.log(fresh ? 'login' : 'open'); }
     startApp();
   }
+  // Refresh: fetch the newest app files and data again (an installed app on iPad has no reload button of its own). Stays signed in.
+  APP.refresh = async () => {
+    const b = $('btn-refresh'); if (b) { b.disabled = true; b.lastChild.textContent = ' Refreshing…'; }
+    try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (x) { /* offline */ }
+    try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (x) { /* no cache */ }
+    location.replace(location.pathname + '?r=' + Date.now() + location.hash);
+  };
   APP.logout = async () => { await APP.log('logout'); sessionStorage.clear(); await auth.signOut(); location.hash = ''; location.reload(); };
 
   // ---------- Data: each dataset is a gzip'd CSV, base64, in data/<name>.
@@ -269,6 +281,7 @@
       .observe(root, {attributes: true, attributeFilter: ['hidden'], attributeOldValue: true, subtree: true});
     $('btn-logout').addEventListener('click', APP.logout);
     $('btn-pin').addEventListener('click', APP.openPin);
+    $('btn-refresh').addEventListener('click', APP.refresh);
     bump();
   }
 
