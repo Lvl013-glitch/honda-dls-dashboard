@@ -372,7 +372,7 @@ setHH();
 
 // The filter box opens and closes; its button is marked while a filter of the page on show is on.
 const fbox = document.getElementById('dx-fbody'), ftog = document.getElementById('btn-ftog');
-const FKEYS = {'sort-by-code': ['ym', 'blk', 'tr', 'prov', 'mcat', 'pos', 'ser', 'mname', 'mcode', 'mtype', 'color'], 'stock-detail': ['ym', 'd_blk', 'd_tr', 'd_code', 'd_mcat', 'd_pos'], 'camp-2www': ['c_blk', 'c_tr', 'c_prov', 'c_mcat', 'c_pos', 'c_status']};
+const FKEYS = {'sort-by-code': ['ym', 'blk', 'tr', 'prov', 'mcat', 'pos', 'ser', 'mname', 'mcode', 'mtype', 'color'], 'stock-detail': ['ym', 'd_blk', 'd_tr', 'd_code', 'd_mcat', 'd_pos'], 'camp-2www': ['c_blk', 'c_tr', 'c_prov', 'c_mcat', 'c_pos', 'c_status'], 'type-color': ['t_mode', 't_from', 't_to', 't_blk', 't_tr', 't_prov', 't_code', 't_ser', 't_mname']};
 const shownId = () => (pages().find((p) => !p.hidden) || {}).id;
 const markFon = () => { if (!ftog) return; const p = dash.params(); const on = (FKEYS[shownId()] || []).some((k) => p[k]); if (ftog.classList.contains('dx-fon') !== on) ftog.classList.toggle('dx-fon', on); };
 const setFbox = (open) => { if (!fbox || !ftog) return; fbox.hidden = !open; ftog.setAttribute('aria-expanded', String(open)); setHH(); };

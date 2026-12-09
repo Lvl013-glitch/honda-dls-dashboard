@@ -210,4 +210,167 @@ dx.table('p3-body', 'p3_rows', {
   },
 });
 
+// ---------- Page 4: Summary by Type & Color
+// Rows: block, TR, province and dealer. Columns: model code, model type and colour. Each cell: units and its share of the row total.
+// Four boxes: DLS, THS, Quota net and STK, for the latest month or months added up over a chosen range.
+Object.assign(dx.defaults, {t_mode: 'cur', t_level: 'dealer', t_open: 'ds'});
+const T4 = [['ds', 'DLS', 'Dealer sales'], ['th', 'THS', 'TH sales'], ['qn', 'Quota net', 'Quota net'], ['k', 'STK', 'Dealer stock']];
+const rep4 = () => (dash.data('months').data || []).filter((m) => m.report);
+const last4 = () => { const l = rep4(); const x = l.find((m) => m.latest) || l[l.length - 1]; return x ? x.ym : ''; };
+const ymLabel = (ym) => { const [y, m] = String(ym).split('-'); return (MON4[m] || m) + ' ' + y; };
+const MON4 = {M01: 'Jan', M02: 'Feb', M03: 'Mar', M04: 'Apr', M05: 'May', M06: 'Jun', M07: 'Jul', M08: 'Aug', M09: 'Sep', M10: 'Oct', M11: 'Nov', M12: 'Dec'};
+// The months the page adds up: the latest month, or From–To (each a year and month; swapped if given the wrong way round).
+const range4 = () => {
+  const list = rep4().map((m) => m.ym), last = last4(), p = dash.params();
+  if (!last) return null;
+  if (dx.param('t_mode') !== 'acc') return {from: last, to: last, months: [last], acc: false};
+  let to = list.includes(p.t_to) ? p.t_to : last;
+  let from = list.includes(p.t_from) ? p.t_from : (list.find((v) => v.slice(0, 4) === to.slice(0, 4)) || to);
+  if (from > to) [from, to] = [to, from];
+  return {from, to, months: list.filter((v) => v >= from && v <= to), acc: true};
+};
+const d4 = () => dash.data('dealers').data || [];
+const s4 = () => dash.data('skus').data || [];
+const pick4 = (rows, p, keys) => { const sets = keys.map(([k, c]) => [c, dx.pick(p[k])]); return rows.filter((r) => sets.every(([c, set]) => dx.inSet(set, r[c]))); };
+let agg4 = {key: null, val: null};
+// Adds up the chosen months for the chosen dealers and models: per dealer, per model code + type + colour.
+const data4 = () => {
+  if (!dx.ok('months', 'dealers', 'skus')) return {wait: 'Loading…'};
+  const r = range4();
+  if (!r) return {wait: '—'};
+  const got = r.months.map((ym) => dash.data(dx.monthId(ym)));
+  if (got.some((g) => g.status === 'error')) return {wait: 'Some months did not load. Tap Refresh and try again.'};
+  const n = got.filter((g) => g.status === 'ok').length;
+  if (n < got.length) return {wait: 'Loading ' + n + ' of ' + got.length + ' months…'};
+  const p = dash.params();
+  const key = JSON.stringify([r.from, r.to, p.t_blk, p.t_tr, p.t_prov, p.t_code, p.t_ser, p.t_mname, d4().length, s4().length]);
+  if (agg4.key === key) return agg4.val;
+  const dealers = pick4(d4(), p, [['t_blk', 'blk'], ['t_tr', 'tr'], ['t_prov', 'province'], ['t_code', 'code']]);
+  const dset = new Set(dealers.map((d) => d.code));
+  const ser = dx.pick(p.t_ser), mn = dx.pick(p.t_mname);
+  const col = new Map();
+  for (const s of s4()) if (dx.inSet(ser, s.series) && dx.inSet(mn, s.model_name)) col.set(s.sku, [s.model_code, s.model_type, s.color]);
+  const acc = new Map(), cols = new Map();
+  got.forEach((g, i) => {
+    const lastMonth = i === got.length - 1;
+    for (const row of g.data) {
+      if (!dset.has(row.code)) continue;
+      const c = col.get(row.sku);
+      if (!c) continue;
+      const ck = c.join('\u0001');
+      if (!cols.has(ck)) cols.set(ck, {key: ck, code: c[0], type: c[1], color: c[2], ds: 0, th: 0, qn: 0, k: 0});
+      let m = acc.get(row.code);
+      if (!m) acc.set(row.code, (m = new Map()));
+      let v = m.get(ck);
+      if (!v) m.set(ck, (v = {ds: 0, th: 0, qn: 0, k: 0}));
+      const ds = Number(row.ds) || 0, th = Number(row.th) || 0, qn = Number(row.qn) || 0, k = lastMonth ? Number(row.k) || 0 : 0;
+      v.ds += ds; v.th += th; v.qn += qn; v.k += k;
+      const t = cols.get(ck); t.ds += ds; t.th += th; t.qn += qn; t.k += k;
+    }
+  });
+  const order = (a, b) => String(a).localeCompare(String(b), 'en', {numeric: true});
+  const colList = [...cols.values()].sort((a, b) => order(a.code, b.code) || order(a.type, b.type) || order(a.color, b.color));
+  const tot = {ds: 0, th: 0, qn: 0, k: 0};
+  colList.forEach((c) => T4.forEach(([f]) => { tot[f] += c[f]; }));
+  agg4 = {key, val: {r, dealers, acc, cols: colList, tot}};
+  return agg4.val;
+};
+
+const esc4 = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const int4 = (v) => (v ? dx.fmt.int(v) : '');
+const cell4 = (v, base) => (v ? int4(v) + '<span class="t4r">(' + (base > 0 ? ((v / base) * 100).toFixed(1) : '0.0') + '%)</span>' : '');
+const MAXC4 = 160;
+const built4 = {};
+// One box: a table for one measure. Built as one piece of HTML, and only rebuilt when its numbers or layout change.
+const box4 = (f) => dash.draw('p4-' + f, (el) => {
+  const open = (dx.param('t_open') || '').split('|').includes(f);
+  const d = data4();
+  const level = dx.param('t_level');
+  const key = d.wait ? 'w:' + d.wait : [agg4.key, level, open].join('#');
+  if (built4[f] === key && el.firstChild) return;
+  built4[f] = key;
+  if (!open) { el.innerHTML = ''; return; }
+  if (d.wait) { el.innerHTML = '<p class="t4msg">' + esc4(d.wait) + '</p>'; return; }
+  const cols = d.cols.filter((c) => c[f]);
+  if (!cols.length) { el.innerHTML = '<p class="t4msg">No ' + esc4(T4.find((t) => t[0] === f)[1]) + ' for these filters.</p>'; return; }
+  if (cols.length > MAXC4) { el.innerHTML = '<p class="t4msg">' + cols.length + ' model / type / colour columns: too many to show. Pick a Series or Model name in the filters.</p>'; return; }
+  const LBL = {dealer: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province'], ['code', 'Code'], ['name', 'Dealer']], prov: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province']], tr: [['blk', 'BLK'], ['tr', 'TR']], blk: [['blk', 'BLK']]}[level] || [];
+  const nl = LBL.length;
+  // Header: model code, then model type, then colour, each spanning the columns under it.
+  const span = (keyOf) => { const out = []; cols.forEach((c) => { const k = keyOf(c); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c}); }); return out; };
+  let h = '<table class="dx-table t4"><thead>';
+  h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') + '<th rowspan="3" class="t4tot">Total</th>' +
+    span((c) => c.code).map((g) => '<th colspan="' + g.n + '" class="t4g">' + esc4(g.c.code) + '</th>').join('') + '</tr>';
+  h += '<tr class="t4h2">' + span((c) => c.code + '\u0001' + c.type).map((g) => '<th colspan="' + g.n + '" class="t4g">' + esc4(g.c.type) + '</th>').join('') + '</tr>';
+  h += '<tr class="t4h3">' + cols.map((c) => '<th>' + esc4(c.color) + '</th>').join('') + '</tr></thead><tbody>';
+  // Each line: its units per column and the share of its own total.
+  const line = (labels, codes, cls) => {
+    const v = new Array(cols.length).fill(0);
+    let t = 0;
+    codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x && x[f]) { v[i] += x[f]; t += x[f]; } }); });
+    if (!t) return '';
+    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + '<td class="t4tot">' + int4(t) + '</td>' + v.map((x) => '<td>' + cell4(x, t) + '</td>').join('') + '</tr>';
+  };
+  const blank = (n) => new Array(n).fill('');
+  const all = d.dealers.map((x) => x.code);
+  let body = line(['Total', ...blank(nl - 1)], all, 'dx-tot');
+  const blks = [...new Set(d.dealers.map((x) => x.blk))];
+  for (const blk of blks) {
+    const inB = d.dealers.filter((x) => x.blk === blk);
+    const trs = [...new Set(inB.map((x) => x.tr))];
+    if (level === 'blk') { body += line([blk], inB.map((x) => x.code), ''); continue; }
+    for (const tr of trs) {
+      const inT = inB.filter((x) => x.tr === tr);
+      if (level === 'tr') { body += line([blk, 'TR ' + tr], inT.map((x) => x.code), ''); continue; }
+      const provs = [...new Set(inT.map((x) => x.province))];
+      if (level === 'prov') { provs.forEach((pv) => { body += line([blk, 'TR ' + tr, pv], inT.filter((x) => x.province === pv).map((x) => x.code), ''); }); continue; }
+      inT.forEach((x) => { body += line([x.blk, x.tr, x.province, x.code, x.name], [x.code], ''); });
+      if (inT.length > 1) body += line([blk, 'TR ' + tr + ' total', '', '', ''], inT.map((x) => x.code), 'dx-sub');
+    }
+    if (level === 'dealer' && trs.length > 1) body += line(['BLK ' + blk + ' total', '', '', '', ''], inB.map((x) => x.code), 'dx-tot');
+  }
+  el.innerHTML = h + body + '</tbody></table>';
+});
+T4.forEach(([f]) => box4(f));
+// The box heading: what it counts and for which months.
+T4.forEach(([f, short, long]) => dash.draw('p4-h-' + f, (el) => {
+  const d = data4();
+  const r = d.r || range4();
+  const when = !r ? '' : !r.acc ? ymLabel(r.to) + ' (latest month)' : f === 'k' ? 'stock at end of ' + ymLabel(r.to) : 'accum ' + ymLabel(r.from) + ' – ' + ymLabel(r.to);
+  el.textContent = long + ' · ' + when + (d.cols ? ' · ' + d.cols.filter((c) => c[f]).length + ' columns' : '');
+}));
+// Opening or closing a box is kept as a filter, so a closed box costs nothing to draw.
+document.querySelectorAll('details.t4box').forEach((det) => det.addEventListener('toggle', () => {
+  const on = new Set((dx.param('t_open') || '').split('|').filter(Boolean));
+  if (det.open) on.add(det.dataset.m); else on.delete(det.dataset.m);
+  const next = [...on].join('|');
+  if (next !== dx.param('t_open')) dash.setParams({t_open: next || 'none'});
+}));
+dash.onData(() => { const on = (dx.param('t_open') || '').split('|'); document.querySelectorAll('details.t4box').forEach((det) => { const o = on.includes(det.dataset.m); if (det.open !== o) det.open = o; }); });
+// The four summary cards.
+T4.forEach(([f]) => dash.draw('k4-' + f, (el) => { const d = data4(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : dx.fmt.int(d.tot[f]); }));
+dash.draw('k4-per', (el) => { const r = range4(); el.textContent = !r ? '—' : !r.acc ? ymLabel(r.to) : ymLabel(r.from) + ' – ' + ymLabel(r.to); });
+dash.draw('k4-stkper', (el) => { const r = range4(); el.textContent = !r ? '—' : 'End of ' + ymLabel(r.to); });
+// Filters.
+dx.multi('f4-blk', 't_blk', ['dealers'], 'ALL', () => dx.uniq(d4(), 'blk').map((v) => [v, v]), ['t_tr', 't_prov', 't_code']);
+dx.multi('f4-tr', 't_tr', ['dealers'], 'ALL', (p) => dx.uniq(pick4(d4(), p, [['t_blk', 'blk']]), 'tr').map((v) => [v, 'TR ' + v]), ['t_prov', 't_code']);
+dx.multi('f4-prov', 't_prov', ['dealers'], 'ALL', (p) => dx.uniq(pick4(d4(), p, [['t_blk', 'blk'], ['t_tr', 'tr']]), 'province').map((v) => [v, v]), ['t_code']);
+dx.multi('f4-code', 't_code', ['dealers'], 'ALL', (p) => pick4(d4(), p, [['t_blk', 'blk'], ['t_tr', 'tr'], ['t_prov', 'province']]).map((x) => [x.code, x.code + ' · ' + x.name]));
+dx.multi('f4-ser', 't_ser', ['skus'], 'ALL', () => dx.uniq(s4(), 'series').map((v) => [v, v]), ['t_mname']);
+dx.multi('f4-mname', 't_mname', ['skus'], 'ALL', (p) => dx.uniq(pick4(s4(), p, [['t_ser', 'series']]), 'model_name').map((v) => [v, v]));
+// From and To: a month each, used when Period is Accum.
+['from', 'to'].forEach((which) => dash.draw('f4-' + which, (sel) => {
+  const ok = dx.ok('months');
+  const r = ok ? range4() : null;
+  const acc = dx.param('t_mode') === 'acc';
+  sel.disabled = !ok || !acc;
+  if (!ok || !r) { sel.replaceChildren(new Option('—', '')); return; }
+  const list = rep4().map((m) => m.ym).reverse();
+  sel.replaceChildren(...list.map((ym) => new Option(ymLabel(ym), ym)));
+  sel.value = which === 'from' ? r.from : r.to;
+  const box = sel.closest('.dx-f');
+  if (box) box.classList.toggle('dx-off', !acc);
+  sel.onchange = () => dash.setParams({['t_' + which]: sel.value, t_mode: 'acc'});
+}));
+
 })();
