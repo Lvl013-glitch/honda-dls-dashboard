@@ -262,6 +262,8 @@
 .dx-table.t4 td .t4r{display:block;font-size:.82em;color:color-mix(in srgb,var(--color-fg) 55%,var(--color-bg));font-weight:400;letter-spacing:.01em}
 .dx-table.t4 td.t4tot{font-weight:700;background:color-mix(in srgb,var(--t4c,#cc0000) 7%,var(--color-bg))!important;color:var(--hd-ink)}
 .dx-table.t4 td.t4sub{font-weight:700;background:color-mix(in srgb,var(--t4c,#cc0000) 6%,var(--color-bg))!important;border-left:1px solid color-mix(in srgb,var(--t4c,#cc0000) 30%,transparent);border-right:1px solid color-mix(in srgb,var(--t4c,#cc0000) 30%,transparent)}
+.dx-table.t4 thead th.t4csub{background:color-mix(in srgb,var(--t4c,#cc0000) 30%,var(--color-bg));color:var(--hd-ink);font-weight:800}
+.dx-table.t4 td.t4csub{background:color-mix(in srgb,var(--t4c,#cc0000) 13%,var(--color-bg))!important;border-right:2px solid color-mix(in srgb,var(--t4c,#cc0000) 45%,transparent)}
 .dx-table.t4 .t4l0{position:sticky;left:0;z-index:1;background:var(--color-bg)}
 .dx-table.t4 thead .t4l0{z-index:5}
 .dx-table.t4 tr.dx-sub td{background:color-mix(in srgb,var(--color-fg) 6%,var(--color-bg))!important;font-weight:700}
