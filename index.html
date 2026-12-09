@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css?v=20261209m">
-<link rel="stylesheet" href="css/style.css?v=20261209m">
-<link rel="stylesheet" href="css/app.css?v=20261209m">
+<link rel="stylesheet" href="css/shell.css?v=20261209n">
+<link rel="stylesheet" href="css/style.css?v=20261209n">
+<link rel="stylesheet" href="css/app.css?v=20261209n">
 </head>
 <body>
 <!-- Firebase is not set up yet -->
@@ -187,8 +187,8 @@
       </div>
       <div class="dx-fset" data-for="compare" hidden>
       <div class="dx-fgroup" data-title="Compare">
-        <div class="dx-f"><span>Compare</span><select class="dash-select" data-param="v_a" aria-label="Measure to compare"><option value="ds">DLS</option><option value="th">THS</option><option value="qn">Quota net</option></select></div>
-        <div class="dx-f"><span>With</span><select class="dash-select" data-param="v_b" aria-label="Measure to compare with"><option value="ds">DLS</option><option value="th">THS</option><option value="qn">Quota net</option></select></div>
+        <div class="dx-f"><span>Compare</span><select class="dash-select" data-param="v_a" aria-label="Measure to compare"><option value="ds">DLS</option><option value="th">THS</option><option value="qn">Quota net</option><option value="np">NP</option></select></div>
+        <div class="dx-f"><span>With</span><select class="dash-select" data-param="v_b" aria-label="Measure to compare with"><option value="ds">DLS</option><option value="th">THS</option><option value="qn">Quota net</option><option value="np">NP</option></select></div>
         <div class="dx-f"><span>View</span><select class="dash-select" data-param="v_view" aria-label="View"><option value="summary">Summary</option><option value="rank">Ranking</option></select></div>
       </div>
       <div class="dx-fgroup" data-title="Period">
@@ -395,7 +395,7 @@
   <section id="compare" class="dx-page" role="tabpanel" hidden>
     <p class="dx-abbr dx-cmpnote">Compare <b data-draw="k5-al2" data-source="months">—</b> with <b data-draw="k5-bl2" data-source="months">—</b> · <span data-draw="p5-per" data-source="months">—</span>. Choose the measures, period, rows and columns in the filters.</p>
     <div class="dx-scroll t4wrap t5wrap" data-draw="p5-table" data-source="months"></div>
-    <p class="dx-abbr">Each column: the first measure, the second, and the first as a % of the second. Ranking orders the rows by that %, highest first. DLS = Dealer Sale · THS = TH Sales</p>
+    <p class="dx-abbr">Each column: the first measure, the second, and the first as a % of the second. Ranking orders the rows by that %, highest first. DLS = Dealer Sale · THS = TH Sales · NP = No Plate (number plates registered in the month)</p>
   </section>
   <!-- ================= MANAGEMENT (Admin) ================= -->
   <section id="management" class="dx-page" role="tabpanel" hidden></section>
@@ -405,7 +405,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=20261209m"></script>
-<script src="js/app.js?v=20261209m"></script>
+<script src="js/firebase-config.js?v=20261209n"></script>
+<script src="js/app.js?v=20261209n"></script>
 </body>
 </html>

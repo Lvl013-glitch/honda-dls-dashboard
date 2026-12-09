@@ -400,8 +400,9 @@ dx.multi('f4-mname', 't_mname', ['skus'], 'ALL', (p) => dx.uniq(pick4(s4(), p, [
 // ---------- Page 5: Compare
 // One measure against another (DLS, THS or Quota net) for rows of dealers and columns of models, as a summary or a ranking.
 Object.assign(dx.defaults, {v_a: 'ds', v_b: 'qn', v_mode: 'cur', v_level: 'dealer', v_col: 'series', v_view: 'summary'});
-const M5 = {ds: 'DLS', th: 'THS', qn: 'Quota net'};
-const COL5 = {series: ['series'], mname: ['model_name'], mcode: ['model_code'], mtype: ['model_code', 'model_type'], color: ['model_code', 'model_type', 'color']};
+const M5 = {ds: 'DLS', th: 'THS', qn: 'Quota net', np: 'NP'};
+// Column levels for each Columns-by choice: the chosen level, then each level under it down to colour.
+const COL5 = {series: ['series', 'model_name', 'ct', 'color'], mname: ['model_name', 'ct', 'color'], mcode: ['ct', 'color'], mtype: ['ct', 'color'], color: ['color']};
 const range5 = () => {
   const list = rep4().map((m) => m.ym), last = last4(), p = dash.params();
   if (!last) return null;
@@ -430,26 +431,27 @@ const data5 = () => {
   const dealers = pick4(d4(), p, DF5);
   const dset = new Set(dealers.map((d) => d.code));
   const col = new Map();
-  const byColor = dx.param('v_col') === 'color', meta = new Map();
-  for (const s of pick4(withCT(s4()), p, MF5)) { const ck = colBy.map((c) => s[c] || '—').join(' '); col.set(s.sku, ck); if (byColor) meta.set(ck, {g: (s.model_code || '—') + ' ' + (s.model_type || '—'), c: s.color || '—'}); }
+  const meta = new Map();
+  for (const s of pick4(withCT(s4()), p, MF5)) { const path = colBy.map((c) => s[c] || '—'); const ck = path.join('\u0001'); col.set(s.sku, ck); meta.set(ck, path); }
   const acc = new Map(), cols = new Map();
   for (const g of got) for (const row of g.data) {
     if (!dset.has(row.code)) continue;
     const ck = col.get(row.sku);
     if (ck === undefined) continue;
-    const add = {ds: Number(row.ds) || 0, th: Number(row.th) || 0, qn: Number(row.qn) || 0};
-    if (!add.ds && !add.th && !add.qn) continue;
+    const add = {ds: Number(row.ds) || 0, th: Number(row.th) || 0, qn: Number(row.qn) || 0, np: Number(row.np) || 0};
+    if (!add.ds && !add.th && !add.qn && !add.np) continue;
     let m = acc.get(row.code);
     if (!m) acc.set(row.code, (m = new Map()));
     let v = m.get(ck);
-    if (!v) m.set(ck, (v = {ds: 0, th: 0, qn: 0}));
+    if (!v) m.set(ck, (v = {ds: 0, th: 0, qn: 0, np: 0}));
     let t = cols.get(ck);
-    if (!t) cols.set(ck, (t = {key: ck, ...(meta.get(ck) || {}), ds: 0, th: 0, qn: 0}));
-    for (const f of ['ds', 'th', 'qn']) { v[f] += add[f]; t[f] += add[f]; }
+    if (!t) cols.set(ck, (t = {key: ck, path: meta.get(ck), ds: 0, th: 0, qn: 0, np: 0}));
+    for (const f of ['ds', 'th', 'qn', 'np']) { v[f] += add[f]; t[f] += add[f]; }
   }
-  const colList = [...cols.values()].sort((a, b) => String(a.key).localeCompare(String(b.key), 'en', {numeric: true}));
-  const tot = {ds: 0, th: 0, qn: 0};
-  colList.forEach((c) => { tot.ds += c.ds; tot.th += c.th; tot.qn += c.qn; });
+  const cmp = (a, b) => { for (let i = 0; i < a.path.length; i++) { const r = String(a.path[i]).localeCompare(String(b.path[i]), 'en', {numeric: true}); if (r) return r; } return 0; };
+  const colList = [...cols.values()].sort(cmp);
+  const tot = {ds: 0, th: 0, qn: 0, np: 0};
+  colList.forEach((c) => { tot.ds += c.ds; tot.th += c.th; tot.qn += c.qn; tot.np += c.np; });
   agg5 = {key, val: {r, dealers, acc, cols: colList, tot}};
   return agg5.val;
 };
@@ -470,29 +472,40 @@ dash.draw('p5-table', (el) => {
   const LBL = {dealer: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province'], ['code', 'Code'], ['name', 'Dealer']], prov: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province']], tr: [['blk', 'BLK'], ['tr', 'TR']], blk: [['blk', 'BLK']]}[level] || [];
   const rank = view === 'rank';
   const la = esc4(M5[A]), lb = esc4(M5[B]);
-  // By colour, the columns are grouped under their model code and type, each group closed by its Total; otherwise one column each.
-  const grouped = cols.some((c) => c.g);
+  // Columns nest from the chosen level down to colour; every group is closed on its right by its own Total.
+  const L = cols[0].path.length;
+  const same = (x, y, j) => { for (let k = 0; k <= j; k++) if (x.path[k] !== y.path[k]) return false; return true; };
   const items = [];
   cols.forEach((c, i) => {
     items.push({c, idx: i});
     const nx = cols[i + 1];
-    if (grouped && (!nx || nx.g !== c.g)) {
+    for (let j = L - 2; j >= 0; j--) {
+      if (nx && same(nx, c, j)) continue;
       const members = [];
-      for (let j = i; j >= 0 && cols[j].g === c.g; j--) members.push(j);
-      items.push({c, sub: true, members});
+      for (let k = i; k >= 0 && same(cols[k], c, j); k--) members.push(k);
+      items.push({c, sub: true, lv: j, members});
     }
   });
-  const hr = grouped ? 3 : 2;
   const trio = (sub) => '<th class="t5a' + (sub ? ' t4sub' : '') + '">' + la + '</th><th class="t5b' + (sub ? ' t4sub' : '') + '">' + lb + '</th><th class="t5p' + (sub ? ' t4sub' : '') + '">%</th>';
-  const totTop = '<th colspan="3" rowspan="' + (hr - 1) + '" class="t4tot">Total</th>';
-  let h = '<table class="dx-table t4 t5' + (grouped ? ' t5g3' : '') + '"><thead><tr class="t4h1">' + (rank ? '<th rowspan="' + hr + '" class="dx-l t4l t4l0">Rank</th>' : '') +
-    LBL.map(([, l], i) => '<th rowspan="' + hr + '" class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('') + (rank ? totTop : '');
-  if (grouped) {
-    const groups = []; items.forEach((it) => { const lg = groups[groups.length - 1]; if (lg && lg.g === it.c.g) lg.n++; else groups.push({g: it.c.g, n: 1}); });
-    h += groups.map((g) => '<th colspan="' + g.n * 3 + '" class="t4g">' + esc4(g.g) + '</th>').join('') + (rank ? '' : totTop) + '</tr><tr class="t5h2">' +
-      items.map((it) => '<th colspan="3" class="' + (it.sub ? 't4sub' : '') + '">' + (it.sub ? 'Total' : esc4(it.c.c)) + '</th>').join('') + '</tr>';
-  } else {
-    h += items.map((it) => '<th colspan="3" class="t4g">' + esc4(it.c.key) + '</th>').join('') + (rank ? '' : totTop) + '</tr>';
+  const totTop = '<th colspan="3" rowspan="' + L + '" class="t4tot">Total</th>';
+  let h = '<table class="dx-table t4 t5 t5L' + L + '"><thead>';
+  for (let r = 0; r < L; r++) {
+    h += '<tr class="t5r' + r + (r === 0 ? ' t4h1' : '') + '">';
+    if (r === 0) h += (rank ? '<th rowspan="' + (L + 1) + '" class="dx-l t4l t4l0">Rank</th>' : '') + LBL.map(([, l], i) => '<th rowspan="' + (L + 1) + '" class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('') + (rank ? totTop : '');
+    let run = null;
+    const flush = () => { if (run) { h += '<th colspan="' + run.n * 3 + '" class="t4g t5lv' + r + '">' + esc4(run.label) + '</th>'; run = null; } };
+    items.forEach((it) => {
+      if (it.sub && it.lv < r) {
+        flush();
+        if (r === it.lv + 1) h += '<th colspan="3" rowspan="' + (L - 1 - it.lv) + '" class="t4sub t5s' + it.lv + '">Total</th>';
+        return;
+      }
+      const k = it.c.path.slice(0, r + 1).join('\u0001');
+      if (run && run.k === k) run.n++; else { flush(); run = {k, n: 1, label: it.c.path[r]}; }
+    });
+    flush();
+    if (r === 0 && !rank) h += totTop;
+    h += '</tr>';
   }
   h += '<tr class="t4h3">' + (rank ? trio(true) : '') + items.map((it) => trio(it.sub)).join('') + (rank ? '' : trio(true)) + '</tr></thead><tbody>';
   // One line: A and B per column (and per model code and type) and in total, and A as a share of B.
@@ -508,7 +521,7 @@ dash.draw('p5-table', (el) => {
     const body = items.map((it) => {
       if (!it.sub) return cell(s.v[it.idx].a, s.v[it.idx].b, '');
       let a = 0, b = 0; it.members.forEach((j) => { a += s.v[j].a; b += s.v[j].b; });
-      return cell(a, b, ' t4sub');
+      return cell(a, b, ' t4sub t5s' + it.lv);
     }).join('');
     return '<tr class="' + cls + '">' + (rank ? '<td class="t4l t4l0 t5rk">' + (rk || '') + '</td>' : '') +
       labels.map((l, i) => '<td class="dx-t t4l t4l' + (i + (rank ? 1 : 0)) + '">' + esc4(l) + '</td>').join('') +
@@ -549,6 +562,8 @@ dash.draw('p5-table', (el) => {
   } else units.forEach((u) => { body += line(u.labels, u.s, ''); });
   body += line(['Total', ...blank(LBL.length - 1)], sums(d.dealers.map((x) => x.code)), 'dx-tot t4grand', '');
   el.innerHTML = h + body + '</tbody></table>';
+  // Each header row sticks just under the one above it, whatever its height.
+  el.querySelectorAll('thead tr').forEach((tr) => { const t = tr.offsetTop + 'px'; tr.querySelectorAll('th').forEach((th) => { if (th.parentNode === tr) th.style.top = t; }); });
 });
 // Cards and headings.
 dash.draw('k5-a', (el) => { const d = data5(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : dx.fmt.int(d.tot[dx.param('v_a')]); });

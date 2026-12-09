@@ -338,3 +338,14 @@ html,body{background:#fff!important;color:#141413}
 .dx-table.t5 td.t5rk{font-weight:700;text-align:center}
 .dx-table.t5 tr.t5top td.t5rk{color:#cc0000}
 #compare{--t4c:#047857}
+/* Compare: nested column levels, each a step lighter, and the group totals a step stronger the higher the level. */
+.dx-table.t5 thead tr.t5r1 th{top:23px}.dx-table.t5 thead tr.t5r2 th{top:46px}.dx-table.t5 thead tr.t5r3 th{top:69px}
+.dx-table.t5.t5L1 thead tr.t4h3 th{top:23px}.dx-table.t5.t5L2 thead tr.t4h3 th{top:46px}.dx-table.t5.t5L3 thead tr.t4h3 th{top:69px}.dx-table.t5.t5L4 thead tr.t4h3 th{top:92px}
+.dx-table.t5 thead th.t5lv1{background:#374151;color:#fff;font-weight:700;border-left:1px solid color-mix(in srgb,#fff 18%,transparent)}
+.dx-table.t5 thead th.t5lv2{background:color-mix(in srgb,#047857 12%,#fff);color:var(--hd-ink);font-weight:700;border-left:1px solid var(--dx-line)}
+.dx-table.t5 thead th.t5lv3{background:#fff;color:var(--hd-ink);font-weight:600;border-left:1px solid var(--dx-line)}
+.dx-table.t5 thead th.t4sub.t5s0,.dx-table.t5 td.t4sub.t5s0{background:color-mix(in srgb,#047857 26%,#fff)!important}
+.dx-table.t5 thead th.t4sub.t5s1,.dx-table.t5 td.t4sub.t5s1{background:color-mix(in srgb,#047857 17%,#fff)!important}
+.dx-table.t5 thead th.t4sub.t5s2,.dx-table.t5 td.t4sub.t5s2{background:color-mix(in srgb,#047857 9%,#fff)!important}
+.dx-table.t5 thead th.t4sub{vertical-align:middle;font-weight:800;color:#065f46}
+.dx-table.t5 td.t5p.t4sub{border-right:2px solid color-mix(in srgb,#047857 45%,transparent)}
