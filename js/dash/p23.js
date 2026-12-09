@@ -411,7 +411,9 @@ const range5 = () => {
   if (from > to) [from, to] = [to, from];
   return {from, to, months: list.filter((v) => v >= from && v <= to), acc: true};
 };
-const MF5 = [['v_ser', 'series'], ['v_mname', 'model_name'], ['v_mcode', 'model_code'], ['v_mtype', 'model_type'], ['v_color', 'color']];
+const MF5 = [['v_ser', 'series'], ['v_mname', 'model_name'], ['v_mct', 'ct'], ['v_color', 'color']];
+// Model code and type as one value, for the Model Code & Type filter.
+const withCT = (rows) => { for (const r of rows) if (r.ct === undefined) r.ct = (r.model_code || '—') + ' ' + (r.model_type || '—'); return rows; };
 const DF5 = [['v_blk', 'blk'], ['v_tr', 'tr'], ['v_prov', 'province'], ['v_code', 'code']];
 let agg5 = {key: null, val: null};
 const data5 = () => {
@@ -429,7 +431,7 @@ const data5 = () => {
   const dset = new Set(dealers.map((d) => d.code));
   const col = new Map();
   const byColor = dx.param('v_col') === 'color', meta = new Map();
-  for (const s of pick4(s4(), p, MF5)) { const ck = colBy.map((c) => s[c] || '—').join(' '); col.set(s.sku, ck); if (byColor) meta.set(ck, {g: (s.model_code || '—') + ' ' + (s.model_type || '—'), c: s.color || '—'}); }
+  for (const s of pick4(withCT(s4()), p, MF5)) { const ck = colBy.map((c) => s[c] || '—').join(' '); col.set(s.sku, ck); if (byColor) meta.set(ck, {g: (s.model_code || '—') + ' ' + (s.model_type || '—'), c: s.color || '—'}); }
   const acc = new Map(), cols = new Map();
   for (const g of got) for (const row of g.data) {
     if (!dset.has(row.code)) continue;
@@ -561,7 +563,7 @@ DF5.forEach(([k, c], i) => dx.multi('f5-' + c, k, ['dealers'], 'ALL', (p) => {
   const rows = pick4(d4(), p, DF5.slice(0, i));
   return c === 'code' ? rows.map((x) => [x.code, x.code + ' · ' + x.name]) : dx.uniq(rows, c).map((v) => [v, c === 'tr' ? 'TR ' + v : v]);
 }, DF5.slice(i + 1).map(([q]) => q)));
-MF5.forEach(([k, c], i) => dx.multi('f5-' + c, k, ['skus', 'period'], 'ALL', (p) => dx.uniq(pick4(dx.modelsShown(), p, MF5.slice(0, i)), c).map((v) => [v, v]), MF5.slice(i + 1).map(([q]) => q)));
+MF5.forEach(([k, c], i) => dx.multi('f5-' + c, k, ['skus', 'period'], 'ALL', (p) => dx.uniq(pick4(withCT(dx.modelsShown()), p, MF5.slice(0, i)), c).map((v) => [v, v]), MF5.slice(i + 1).map(([q]) => q)));
 ['from', 'to'].forEach((which) => dash.draw('f5-' + which, (sel) => {
   const ok = dx.ok('months');
   const r = ok ? range5() : null;
