@@ -313,8 +313,8 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
   });
   const span = (keyOf) => { const out = []; items.forEach((it) => { const k = keyOf(it); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c: it.c}); }); return out; };
   let h = '<table class="dx-table t4"><thead>';
-  h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') + '<th rowspan="3" class="t4tot">Total</th>' +
-    span((it) => it.c.code + '\u0001' + it.c.type).map((g) => '<th colspan="' + g.n * 2 + '" class="t4g">' + esc4(g.c.code) + ' <span class="t4ty">' + esc4(g.c.type) + '</span></th>').join('') + '</tr>';
+  h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') +
+    span((it) => it.c.code + '\u0001' + it.c.type).map((g) => '<th colspan="' + g.n * 2 + '" class="t4g">' + esc4(g.c.code) + ' <span class="t4ty">' + esc4(g.c.type) + '</span></th>').join('') + '<th rowspan="3" class="t4tot t4end">Total</th></tr>';
   h += '<tr class="t4h3">' + items.map((it) => (it.sub ? '<th colspan="2" class="t4sub">Total</th>' : '<th colspan="2">' + esc4(it.c.color) + '</th>')).join('') + '</tr>';
   h += '<tr class="t4h4">' + items.map((it) => { const k = it.sub ? ' t4sub' : ''; return '<th class="t4u' + k + '">Unit</th><th class="t4p' + k + '">Ratio</th>'; }).join('') + '</tr></thead><tbody>';
   // Each line: its units per colour and per model type, each with its share of the line's own total.
@@ -324,7 +324,7 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
     codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x && x[f]) { v[i] += x[f]; t += x[f]; } }); });
     if (!t) return '';
     const cells = items.map((it) => (it.sub ? cell4(it.members.reduce((s2, j) => s2 + v[j], 0), t, ' t4sub') : cell4(v[it.idx], t, ''))).join('');
-    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + '<td class="t4tot">' + int4(t) + '</td>' + cells + '</tr>';
+    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + cells + '<td class="t4tot t4end">' + int4(t) + '</td></tr>';
   };
   const blank = (n) => new Array(n).fill('');
   const all = d.dealers.map((x) => x.code);
