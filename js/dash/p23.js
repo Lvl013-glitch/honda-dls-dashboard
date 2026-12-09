@@ -300,16 +300,16 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
   if (cols.length > MAXC4) { el.innerHTML = '<p class="t4msg">' + cols.length + ' model / type / colour columns: too many to show. Pick a Series or Model name in the filters.</p>'; return; }
   const LBL = {dealer: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province'], ['code', 'Code'], ['name', 'Dealer']], prov: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province']], tr: [['blk', 'BLK'], ['tr', 'TR']], blk: [['blk', 'BLK']]}[level] || [];
   const nl = LBL.length;
-  // Columns: one group per model code and type, its Total first, then its colours. Header: code and type, then Total or colour, then Unit and Ratio.
+  // Columns: one group per model code and type, its colours, then its Total. Header: code and type, then Total or colour, then Unit and Ratio.
   const items = [];
   cols.forEach((c, i) => {
-    const pv = cols[i - 1];
-    if (!pv || pv.code !== c.code || pv.type !== c.type) {
+    items.push({c, idx: i});
+    const nx = cols[i + 1];
+    if (!nx || nx.code !== c.code || nx.type !== c.type) {
       const members = [];
-      for (let j = i; j < cols.length && cols[j].code === c.code && cols[j].type === c.type; j++) members.push(j);
+      for (let j = i; j >= 0 && cols[j].code === c.code && cols[j].type === c.type; j--) members.push(j);
       items.push({c, sub: true, members});
     }
-    items.push({c, idx: i});
   });
   const span = (keyOf) => { const out = []; items.forEach((it) => { const k = keyOf(it); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c: it.c}); }); return out; };
   let h = '<table class="dx-table t4"><thead>';
