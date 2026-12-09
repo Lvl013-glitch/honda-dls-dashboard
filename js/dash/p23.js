@@ -312,19 +312,26 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
     }
   });
   const span = (keyOf) => { const out = []; items.forEach((it) => { const k = keyOf(it); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c: it.c}); }); return out; };
+  // Two halves side by side: units on the left (with the line's Total), ratios on the right, the same groups in the same order.
+  const groups = span((it) => it.c.code + '\u0001' + it.c.type);
+  const nItems = items.length;
+  const grpHead = (sec) => groups.map((g) => '<th colspan="' + g.n + '" class="t4g ' + sec + '">' + esc4(g.c.code) + ' <span class="t4ty">' + esc4(g.c.type) + '</span></th>').join('');
+  const colHead = (sec) => items.map((it) => (it.sub ? '<th class="t4sub ' + sec + '">Total</th>' : '<th class="' + sec + '">' + esc4(it.c.color) + '</th>')).join('');
   let h = '<table class="dx-table t4"><thead>';
-  h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') +
-    span((it) => it.c.code + '\u0001' + it.c.type).map((g) => '<th colspan="' + g.n * 2 + '" class="t4g">' + esc4(g.c.code) + ' <span class="t4ty">' + esc4(g.c.type) + '</span></th>').join('') + '<th rowspan="3" class="t4tot t4end">Total</th></tr>';
-  h += '<tr class="t4h3">' + items.map((it) => (it.sub ? '<th colspan="2" class="t4sub">Total</th>' : '<th colspan="2">' + esc4(it.c.color) + '</th>')).join('') + '</tr>';
-  h += '<tr class="t4h4">' + items.map((it) => { const k = it.sub ? ' t4sub' : ''; return '<th class="t4u' + k + '">Unit</th><th class="t4p' + k + '">Ratio</th>'; }).join('') + '</tr></thead><tbody>';
-  // Each line: its units per colour and per model type, each with its share of the line's own total.
+  h += '<tr class="t4h0">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') +
+    '<th colspan="' + (nItems + 1) + '" class="t4sec t4su">Unit</th><th rowspan="3" class="t4gap"></th><th colspan="' + nItems + '" class="t4sec t4sp">Ratio</th></tr>';
+  h += '<tr class="t4h1">' + grpHead('t4u') + '<th rowspan="2" class="t4tot t4u">Total</th>' + grpHead('t4p') + '</tr>';
+  h += '<tr class="t4h3">' + colHead('t4u') + colHead('t4p') + '</tr></thead><tbody>';
+  // Each line: units per colour and per model type, then each one's share of the line's own total.
   const line = (labels, codes, cls) => {
     const v = new Array(cols.length).fill(0);
     let t = 0;
     codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x && x[f]) { v[i] += x[f]; t += x[f]; } }); });
     if (!t) return '';
-    const cells = items.map((it) => (it.sub ? cell4(it.members.reduce((s2, j) => s2 + v[j], 0), t, ' t4sub') : cell4(v[it.idx], t, ''))).join('');
-    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + cells + '<td class="t4tot t4end">' + int4(t) + '</td></tr>';
+    const vals = items.map((it) => (it.sub ? it.members.reduce((s2, j) => s2 + v[j], 0) : v[it.idx]));
+    const units = vals.map((x, i) => '<td class="t4u' + (items[i].sub ? ' t4sub' : '') + '">' + int4(x) + '</td>').join('');
+    const ratios = vals.map((x, i) => '<td class="t4p' + (items[i].sub ? ' t4sub' : '') + '">' + (x ? ((x / t) * 100).toFixed(1) + '%' : '') + '</td>').join('');
+    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + units + '<td class="t4tot t4u">' + int4(t) + '</td><td class="t4gap"></td>' + ratios + '</tr>';
   };
   const blank = (n) => new Array(n).fill('');
   const all = d.dealers.map((x) => x.code);
