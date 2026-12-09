@@ -332,6 +332,9 @@ html,body{background:#fff!important;color:#141413}
 .dx-table.t5 thead tr.t4h1 th.t4tot{background:#047857}
 .dx-table.t5 thead tr.t4h1 th{top:0}
 .dx-table.t5 thead tr.t4h3 th{top:23px}
+.dx-table.t5 thead tr.t5h2 th{top:23px;background:var(--color-bg);color:var(--hd-ink);font-weight:700;border-left:1px solid var(--dx-line)}
+.dx-table.t5 thead tr.t5h2 th.t4sub{background:color-mix(in srgb,#047857 16%,#fff)}
+.dx-table.t5.t5g3 thead tr.t4h3 th{top:46px}
 .dx-table.t5 td.t5rk{font-weight:700;text-align:center}
 .dx-table.t5 tr.t5top td.t5rk{color:#cc0000}
 #compare{--t4c:#047857}

@@ -428,7 +428,8 @@ const data5 = () => {
   const dealers = pick4(d4(), p, DF5);
   const dset = new Set(dealers.map((d) => d.code));
   const col = new Map();
-  for (const s of pick4(s4(), p, MF5)) col.set(s.sku, colBy.map((c) => s[c] || '—').join(' '));
+  const byColor = dx.param('v_col') === 'color', meta = new Map();
+  for (const s of pick4(s4(), p, MF5)) { const ck = colBy.map((c) => s[c] || '—').join(' '); col.set(s.sku, ck); if (byColor) meta.set(ck, {g: (s.model_code || '—') + ' ' + (s.model_type || '—'), c: s.color || '—'}); }
   const acc = new Map(), cols = new Map();
   for (const g of got) for (const row of g.data) {
     if (!dset.has(row.code)) continue;
@@ -441,7 +442,7 @@ const data5 = () => {
     let v = m.get(ck);
     if (!v) m.set(ck, (v = {ds: 0, th: 0, qn: 0}));
     let t = cols.get(ck);
-    if (!t) cols.set(ck, (t = {key: ck, ds: 0, th: 0, qn: 0}));
+    if (!t) cols.set(ck, (t = {key: ck, ...(meta.get(ck) || {}), ds: 0, th: 0, qn: 0}));
     for (const f of ['ds', 'th', 'qn']) { v[f] += add[f]; t[f] += add[f]; }
   }
   const colList = [...cols.values()].sort((a, b) => String(a.key).localeCompare(String(b.key), 'en', {numeric: true}));
@@ -452,7 +453,7 @@ const data5 = () => {
 };
 const pct5 = (a, b) => (b > 0 ? (a / b) * 100 : null);
 const pcell5 = (a, b) => { const v = pct5(a, b); return v == null ? '<td class="t5p"></td>' : '<td class="t5p ' + (v >= 100 ? 't5ok' : v < 80 ? 't5lo' : '') + '">' + v.toFixed(1) + '%</td>'; };
-const MAXC5 = 80;
+const MAXC5 = 90;
 let built5 = null;
 dash.draw('p5-table', (el) => {
   const d = data5();
@@ -466,26 +467,50 @@ dash.draw('p5-table', (el) => {
   if (cols.length > MAXC5) { el.innerHTML = '<p class="t4msg">' + cols.length + ' columns: too many to show. Pick fewer models in the Model filters, or show columns by Series or Model name.</p>'; return; }
   const LBL = {dealer: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province'], ['code', 'Code'], ['name', 'Dealer']], prov: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province']], tr: [['blk', 'BLK'], ['tr', 'TR']], blk: [['blk', 'BLK']]}[level] || [];
   const rank = view === 'rank';
-  const nl = LBL.length + (rank ? 1 : 0);
   const la = esc4(M5[A]), lb = esc4(M5[B]);
-  const totHead = '<th class="t5a t4sub">' + la + '</th><th class="t5b t4sub">' + lb + '</th><th class="t5p t4sub">%</th>';
-  let h = '<table class="dx-table t4 t5"><thead><tr class="t4h1">' + (rank ? '<th rowspan="2" class="dx-l t4l t4l0">Rank</th>' : '') +
-    LBL.map(([, l], i) => '<th rowspan="2" class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('') +
-    // In a ranking the Total, which sets the order, comes first; in a summary it closes the row.
-    (rank ? '<th colspan="3" class="t4tot">Total</th>' : '') + cols.map((c) => '<th colspan="3" class="t4g">' + esc4(c.key) + '</th>').join('') + (rank ? '' : '<th colspan="3" class="t4tot">Total</th>') + '</tr><tr class="t4h3">' +
-    (rank ? totHead : '') + cols.map(() => '<th class="t5a">' + la + '</th><th class="t5b">' + lb + '</th><th class="t5p">%</th>').join('') + (rank ? '' : totHead) + '</tr></thead><tbody>';
-  // One line: A and B per column and in total, and A as a share of B.
+  // By colour, the columns are grouped under their model code and type, each group closed by its Total; otherwise one column each.
+  const grouped = cols.some((c) => c.g);
+  const items = [];
+  cols.forEach((c, i) => {
+    items.push({c, idx: i});
+    const nx = cols[i + 1];
+    if (grouped && (!nx || nx.g !== c.g)) {
+      const members = [];
+      for (let j = i; j >= 0 && cols[j].g === c.g; j--) members.push(j);
+      items.push({c, sub: true, members});
+    }
+  });
+  const hr = grouped ? 3 : 2;
+  const trio = (sub) => '<th class="t5a' + (sub ? ' t4sub' : '') + '">' + la + '</th><th class="t5b' + (sub ? ' t4sub' : '') + '">' + lb + '</th><th class="t5p' + (sub ? ' t4sub' : '') + '">%</th>';
+  const totTop = '<th colspan="3" rowspan="' + (hr - 1) + '" class="t4tot">Total</th>';
+  let h = '<table class="dx-table t4 t5' + (grouped ? ' t5g3' : '') + '"><thead><tr class="t4h1">' + (rank ? '<th rowspan="' + hr + '" class="dx-l t4l t4l0">Rank</th>' : '') +
+    LBL.map(([, l], i) => '<th rowspan="' + hr + '" class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('') + (rank ? totTop : '');
+  if (grouped) {
+    const groups = []; items.forEach((it) => { const lg = groups[groups.length - 1]; if (lg && lg.g === it.c.g) lg.n++; else groups.push({g: it.c.g, n: 1}); });
+    h += groups.map((g) => '<th colspan="' + g.n * 3 + '" class="t4g">' + esc4(g.g) + '</th>').join('') + (rank ? '' : totTop) + '</tr><tr class="t5h2">' +
+      items.map((it) => '<th colspan="3" class="' + (it.sub ? 't4sub' : '') + '">' + (it.sub ? 'Total' : esc4(it.c.c)) + '</th>').join('') + '</tr>';
+  } else {
+    h += items.map((it) => '<th colspan="3" class="t4g">' + esc4(it.c.key) + '</th>').join('') + (rank ? '' : totTop) + '</tr>';
+  }
+  h += '<tr class="t4h3">' + (rank ? trio(true) : '') + items.map((it) => trio(it.sub)).join('') + (rank ? '' : trio(true)) + '</tr></thead><tbody>';
+  // One line: A and B per column (and per model code and type) and in total, and A as a share of B.
   const sums = (codes) => {
     const v = cols.map(() => ({a: 0, b: 0})); let ta = 0, tb = 0;
     codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x) { v[i].a += x[A]; v[i].b += x[B]; ta += x[A]; tb += x[B]; } }); });
     return {v, ta, tb};
   };
+  const cell = (a, b, sub) => '<td class="t5a' + sub + '">' + int4(a) + '</td><td class="t5b' + sub + '">' + int4(b) + '</td>' + pcell5(a, b).replace('class="t5p', 'class="t5p' + sub);
   const line = (labels, s, cls, rk) => {
     if (!s.ta && !s.tb) return '';
-    const tot = '<td class="t5a t4sub">' + int4(s.ta) + '</td><td class="t5b t4sub">' + int4(s.tb) + '</td>' + pcell5(s.ta, s.tb).replace('class="t5p', 'class="t5p t4sub');
+    const tot = cell(s.ta, s.tb, ' t4sub');
+    const body = items.map((it) => {
+      if (!it.sub) return cell(s.v[it.idx].a, s.v[it.idx].b, '');
+      let a = 0, b = 0; it.members.forEach((j) => { a += s.v[j].a; b += s.v[j].b; });
+      return cell(a, b, ' t4sub');
+    }).join('');
     return '<tr class="' + cls + '">' + (rank ? '<td class="t4l t4l0 t5rk">' + (rk || '') + '</td>' : '') +
       labels.map((l, i) => '<td class="dx-t t4l t4l' + (i + (rank ? 1 : 0)) + '">' + esc4(l) + '</td>').join('') +
-      (rank ? tot : '') + s.v.map((x) => '<td class="t5a">' + int4(x.a) + '</td><td class="t5b">' + int4(x.b) + '</td>' + pcell5(x.a, x.b)).join('') + (rank ? '' : tot) + '</tr>';
+      (rank ? tot : '') + body + (rank ? '' : tot) + '</tr>';
   };
   const blank = (n) => new Array(n).fill('');
   const units = [];
