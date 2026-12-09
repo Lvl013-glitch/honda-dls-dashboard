@@ -236,22 +236,40 @@
 :fullscreen{background:var(--color-bg);overflow:auto}
 @media (max-width:700px){.dx-trow{flex-wrap:wrap;justify-content:flex-end}.dx-trow .dx-tabs{flex-basis:100%}}
 @media (max-width:700px),(max-height:520px){.dx-head{position:static}.dx-scroll{max-height:76vh}.dx-scroll-s{max-height:46vh}.dx-acts{margin-left:0}}
-.t4wrap{max-height:max(300px,calc(100vh - var(--dx-hh,300px) - 90px))}
-.t4box>.dx-sum{display:flex;align-items:baseline;gap:8px}
-.t4msg{margin:0;padding:var(--cds-pad-md);color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
-.dx-table.t4{width:auto;min-width:0}
-.dx-table.t4 thead th{position:sticky;z-index:2;text-align:center;white-space:nowrap;padding:2px 5px;line-height:16px;height:18px;border-left:1px solid var(--dx-line)}
-.dx-table.t4 thead tr.t4h1 th{top:0;color:var(--hd-ink);font-weight:700}
-.dx-table.t4 thead tr.t4h2 th{top:22px}
-.dx-table.t4 thead tr.t4h3 th{top:44px;color:var(--hd-ink)}
-.dx-table.t4 thead th.t4l{text-align:left;vertical-align:bottom;z-index:4}
-.dx-table.t4 td{border-left:1px solid color-mix(in srgb,var(--dx-line) 60%,transparent);vertical-align:top}
-.dx-table.t4 td .t4r{display:block;font-size:.85em;color:color-mix(in srgb,var(--color-fg) 62%,var(--color-bg));font-weight:400}
-.dx-table.t4 .t4tot{font-weight:700;background:color-mix(in srgb,var(--hd-red) 6%,var(--color-bg));color:var(--hd-ink)}
-.dx-table.t4 thead th.t4tot{color:var(--hd-red)}
+/* Summary by Type & Color: global, modern look in the Honda typeface. */
+#type-color,#type-color .dx-table,.dx-kpis[data-for="type-color"]{font-family:"AP HONDA LOOP","AP Honda Loop","Honda Loop",var(--font-anthropic-sans)}
+#type-color{gap:14px}
+.t4box{background:var(--color-bg);border:1px solid var(--dx-line);border-radius:14px;box-shadow:0 1px 2px color-mix(in srgb,#000 6%,transparent),0 6px 20px color-mix(in srgb,#000 5%,transparent);overflow:hidden}
+.t4box>.dx-sum{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px;font-weight:700;letter-spacing:.01em;list-style:none;background:var(--color-bg)}
+.t4box>.dx-sum::-webkit-details-marker{display:none}
+.t4box>.dx-sum::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px;opacity:.6}
+.t4box[open]>.dx-sum::before{transform:rotate(45deg)}
+.t4box>.dx-sum::after{content:"";order:-1;width:4px;align-self:stretch;border-radius:4px;background:var(--t4c,var(--hd-red))}
+.t4box[data-m="ds"]{--t4c:var(--hd-red)}.t4box[data-m="th"]{--t4c:var(--hd-ths)}.t4box[data-m="qn"]{--t4c:#6b7280}.t4box[data-m="k"]{--t4c:#1f2937}
+.t4box .dx-sumhint{font-weight:400;font-size:11.5px;color:var(--color-fg-muted)}
+.t4box .dx-scroll.t4wrap{border:0;border-top:1px solid var(--dx-line);border-radius:0;max-height:max(300px,calc(100vh - var(--dx-hh,300px) - 90px))}
+.t4msg{margin:0;padding:14px;color:var(--color-fg-muted);font-size:12px}
+.dx-table.t4{width:auto;min-width:0;border-collapse:separate;border-spacing:0;font-size:clamp(10px,.85vw,12px)}
+.dx-table.t4 thead th{position:sticky;z-index:2;text-align:center;white-space:nowrap;padding:3px 7px;line-height:16px;height:18px;border-bottom:1px solid var(--dx-line)}
+.dx-table.t4 thead tr.t4h1 th{top:0;background:#1f2937;color:#fff;font-weight:700;letter-spacing:.02em;border-left:1px solid color-mix(in srgb,#fff 18%,transparent)}
+.dx-table.t4 thead tr.t4h2 th{top:23px;background:color-mix(in srgb,var(--t4c,#cc0000) 9%,var(--color-bg));color:var(--hd-ink);font-weight:700;border-left:1px solid var(--dx-line)}
+.dx-table.t4 thead tr.t4h3 th{top:46px;background:var(--color-bg);color:var(--hd-ink);font-weight:600;border-left:1px solid color-mix(in srgb,var(--dx-line) 60%,transparent)}
+.dx-table.t4 thead th.t4l{text-align:left;vertical-align:bottom;z-index:4;background:#1f2937;color:#fff}
+.dx-table.t4 thead th.t4tot{background:var(--t4c,var(--hd-red));color:#fff;z-index:3}
+.dx-table.t4 thead th.t4sub{background:color-mix(in srgb,var(--t4c,#cc0000) 16%,var(--color-bg));color:var(--hd-ink);font-weight:700}
+.dx-table.t4 td{padding:4px 7px;border-bottom:1px solid color-mix(in srgb,var(--dx-line) 70%,transparent);border-left:1px solid color-mix(in srgb,var(--dx-line) 45%,transparent);vertical-align:top}
+.dx-table.t4 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--color-fg) 2.5%,var(--color-bg))}
+.dx-table.t4 td .t4r{display:block;font-size:.82em;color:color-mix(in srgb,var(--color-fg) 55%,var(--color-bg));font-weight:400;letter-spacing:.01em}
+.dx-table.t4 td.t4tot{font-weight:700;background:color-mix(in srgb,var(--t4c,#cc0000) 7%,var(--color-bg))!important;color:var(--hd-ink)}
+.dx-table.t4 td.t4sub{font-weight:700;background:color-mix(in srgb,var(--t4c,#cc0000) 6%,var(--color-bg))!important;border-left:1px solid color-mix(in srgb,var(--t4c,#cc0000) 30%,transparent);border-right:1px solid color-mix(in srgb,var(--t4c,#cc0000) 30%,transparent)}
 .dx-table.t4 .t4l0{position:sticky;left:0;z-index:1;background:var(--color-bg)}
 .dx-table.t4 thead .t4l0{z-index:5}
-.dx-table.t4 tr.dx-sub td.t4l0,.dx-table.t4 tr.dx-tot td.t4l0{background:var(--color-panel)}
+.dx-table.t4 tr.dx-sub td{background:color-mix(in srgb,var(--color-fg) 6%,var(--color-bg))!important;font-weight:700}
+.dx-table.t4 tr.dx-tot td{background:color-mix(in srgb,var(--color-fg) 9%,var(--color-bg))!important;font-weight:700;border-top:1px solid var(--hd-ink)}
+.dx-table.t4 tr.dx-sub td.t4l0,.dx-table.t4 tr.dx-tot td.t4l0{z-index:1}
+.dx-table.t4 tbody tr:hover td{background:color-mix(in srgb,var(--hd-red) 6%,var(--color-bg))!important}
+.dx-kpis[data-for="type-color"] .dx-kpi{border-radius:12px;border-top-width:3px}
+.dx-kpis[data-for="type-color"] .dx-kpi:nth-child(2){border-top-color:var(--hd-ths)}.dx-kpis[data-for="type-color"] .dx-kpi:nth-child(3){border-top-color:#6b7280}.dx-kpis[data-for="type-color"] .dx-kpi:nth-child(4){border-top-color:#1f2937}
 .dx-f.dx-off{opacity:.45}
 @media print{.dx-msp{display:none}.dx-head{position:static}.dx-acts,.dx-ftog,.dx-back,.dx-sheet,.dx-fbox{display:none}.dx-tabs,.dx-filters,.dx-toolbar .dx-seg,.dx-btn{display:none}.dx-page{break-before:page}.dx-scroll{max-height:none;overflow:visible}.dx-table thead th{position:static}}
 .dx-act[hidden]{display:none}

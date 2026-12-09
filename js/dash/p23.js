@@ -299,20 +299,31 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
   if (cols.length > MAXC4) { el.innerHTML = '<p class="t4msg">' + cols.length + ' model / type / colour columns: too many to show. Pick a Series or Model name in the filters.</p>'; return; }
   const LBL = {dealer: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province'], ['code', 'Code'], ['name', 'Dealer']], prov: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province']], tr: [['blk', 'BLK'], ['tr', 'TR']], blk: [['blk', 'BLK']]}[level] || [];
   const nl = LBL.length;
-  // Header: model code, then model type, then colour, each spanning the columns under it.
-  const span = (keyOf) => { const out = []; cols.forEach((c) => { const k = keyOf(c); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c}); }); return out; };
+  // Columns: the colours of each model type, then that type's total. Header: model code, then model type, then colour or Type total.
+  const items = [];
+  cols.forEach((c, i) => {
+    const nx = cols[i + 1];
+    items.push({c, idx: i});
+    if (!nx || nx.code !== c.code || nx.type !== c.type) {
+      const members = [];
+      for (let j = i; j >= 0 && cols[j].code === c.code && cols[j].type === c.type; j--) members.push(j);
+      items.push({c, sub: true, members});
+    }
+  });
+  const span = (keyOf) => { const out = []; items.forEach((it) => { const k = keyOf(it.c); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c: it.c}); }); return out; };
   let h = '<table class="dx-table t4"><thead>';
   h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') + '<th rowspan="3" class="t4tot">Total</th>' +
     span((c) => c.code).map((g) => '<th colspan="' + g.n + '" class="t4g">' + esc4(g.c.code) + '</th>').join('') + '</tr>';
   h += '<tr class="t4h2">' + span((c) => c.code + '\u0001' + c.type).map((g) => '<th colspan="' + g.n + '" class="t4g">' + esc4(g.c.type) + '</th>').join('') + '</tr>';
-  h += '<tr class="t4h3">' + cols.map((c) => '<th>' + esc4(c.color) + '</th>').join('') + '</tr></thead><tbody>';
-  // Each line: its units per column and the share of its own total.
+  h += '<tr class="t4h3">' + items.map((it) => (it.sub ? '<th class="t4sub">Type total</th>' : '<th>' + esc4(it.c.color) + '</th>')).join('') + '</tr></thead><tbody>';
+  // Each line: its units per colour and per model type, each with its share of the line's own total.
   const line = (labels, codes, cls) => {
     const v = new Array(cols.length).fill(0);
     let t = 0;
     codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x && x[f]) { v[i] += x[f]; t += x[f]; } }); });
     if (!t) return '';
-    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + '<td class="t4tot">' + int4(t) + '</td>' + v.map((x) => '<td>' + cell4(x, t) + '</td>').join('') + '</tr>';
+    const cells = items.map((it) => (it.sub ? '<td class="t4sub">' + cell4(it.members.reduce((s2, j) => s2 + v[j], 0), t) + '</td>' : '<td>' + cell4(v[it.idx], t) + '</td>')).join('');
+    return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + '<td class="t4tot">' + int4(t) + '</td>' + cells + '</tr>';
   };
   const blank = (n) => new Array(n).fill('');
   const all = d.dealers.map((x) => x.code);
