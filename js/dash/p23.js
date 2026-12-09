@@ -412,7 +412,7 @@ const range5 = () => {
   if (from > to) [from, to] = [to, from];
   return {from, to, months: list.filter((v) => v >= from && v <= to), acc: true};
 };
-const MF5 = [['v_ser', 'series'], ['v_mname', 'model_name'], ['v_mct', 'ct'], ['v_color', 'color']];
+const MF5 = [['v_mcat', 'main_category'], ['v_pos', 'position'], ['v_ser', 'series'], ['v_mname', 'model_name'], ['v_mct', 'ct'], ['v_color', 'color']];
 // Model code and type as one value, for the Model Code & Type filter.
 const withCT = (rows) => { for (const r of rows) if (r.ct === undefined) r.ct = (r.model_code || '—') + ' ' + (r.model_type || '—'); return rows; };
 const DF5 = [['v_blk', 'blk'], ['v_tr', 'tr'], ['v_prov', 'province'], ['v_code', 'code']];
