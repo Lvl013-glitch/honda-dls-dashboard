@@ -217,6 +217,8 @@ Object.assign(dx.defaults, {t_mode: 'cur', t_level: 'dealer', t_open: 'ds'});
 const T4 = [['ds', 'DLS', 'Dealer sales'], ['th', 'THS', 'TH sales'], ['qn', 'Quota net', 'Quota net'], ['k', 'STK', 'Dealer stock']];
 const rep4 = () => (dash.data('months').data || []).filter((m) => m.report);
 const last4 = () => { const l = rep4(); const x = l.find((m) => m.latest) || l[l.length - 1]; return x ? x.ym : ''; };
+// The stock date of the latest month, e.g. 8 Dec 2026.
+const stkLabel = () => { const l = rep4(); const x = l.find((m) => m.latest) || l[l.length - 1]; return x ? x.stock_day + ' ' + ymLabel(x.ym) : '—'; };
 const ymLabel = (ym) => { const [y, m] = String(ym).split('-'); return (MON4[m] || m) + ' ' + y; };
 const MON4 = {M01: 'Jan', M02: 'Feb', M03: 'Mar', M04: 'Apr', M05: 'May', M06: 'Jun', M07: 'Jul', M08: 'Aug', M09: 'Sep', M10: 'Oct', M11: 'Nov', M12: 'Dec'};
 // The months the page adds up: the latest month, or From–To (each a year and month; swapped if given the wrong way round).
@@ -238,10 +240,12 @@ const data4 = () => {
   if (!dx.ok('months', 'dealers', 'skus')) return {wait: 'Loading…'};
   const r = range4();
   if (!r) return {wait: '—'};
+  // Stock is always the latest stock date, whatever the period: the latest month's rows are read too.
+  const lastYm = last4(), stk = dash.data(dx.monthId(lastYm));
   const got = r.months.map((ym) => dash.data(dx.monthId(ym)));
-  if (got.some((g) => g.status === 'error')) return {wait: 'Some months did not load. Tap Refresh and try again.'};
+  if (got.some((g) => g.status === 'error') || stk.status === 'error') return {wait: 'Some months did not load. Tap Refresh and try again.'};
   const n = got.filter((g) => g.status === 'ok').length;
-  if (n < got.length) return {wait: 'Loading ' + n + ' of ' + got.length + ' months…'};
+  if (n < got.length || stk.status !== 'ok') return {wait: 'Loading ' + n + ' of ' + got.length + ' months…'};
   const p = dash.params();
   const key = JSON.stringify([r.from, r.to, p.t_blk, p.t_tr, p.t_prov, p.t_code, p.t_ser, p.t_mname, d4().length, s4().length]);
   if (agg4.key === key) return agg4.val;
@@ -251,8 +255,7 @@ const data4 = () => {
   const col = new Map();
   for (const s of s4()) if (dx.inSet(ser, s.series) && dx.inSet(mn, s.model_name)) col.set(s.sku, [s.model_code, s.model_type, s.color]);
   const acc = new Map(), cols = new Map();
-  got.forEach((g, i) => {
-    const lastMonth = i === got.length - 1;
+  [...got, {data: stk.data, stock: true}].forEach((g) => {
     for (const row of g.data) {
       if (!dset.has(row.code)) continue;
       const c = col.get(row.sku);
@@ -263,7 +266,7 @@ const data4 = () => {
       if (!m) acc.set(row.code, (m = new Map()));
       let v = m.get(ck);
       if (!v) m.set(ck, (v = {ds: 0, th: 0, qn: 0, k: 0}));
-      const ds = Number(row.ds) || 0, th = Number(row.th) || 0, qn = Number(row.qn) || 0, k = lastMonth ? Number(row.k) || 0 : 0;
+      const ds = g.stock ? 0 : Number(row.ds) || 0, th = g.stock ? 0 : Number(row.th) || 0, qn = g.stock ? 0 : Number(row.qn) || 0, k = g.stock ? Number(row.k) || 0 : 0;
       v.ds += ds; v.th += th; v.qn += qn; v.k += k;
       const t = cols.get(ck); t.ds += ds; t.th += th; t.qn += qn; t.k += k;
     }
@@ -336,7 +339,7 @@ T4.forEach(([f]) => box4(f));
 T4.forEach(([f, short, long]) => dash.draw('p4-h-' + f, (el) => {
   const d = data4();
   const r = d.r || range4();
-  const when = !r ? '' : !r.acc ? ymLabel(r.to) + ' (latest month)' : f === 'k' ? 'stock at end of ' + ymLabel(r.to) : 'accum ' + ymLabel(r.from) + ' – ' + ymLabel(r.to);
+  const when = !r ? '' : f === 'k' ? 'stock on ' + stkLabel() + ' (latest)' : !r.acc ? ymLabel(r.to) + ' (latest month)' : 'accum ' + ymLabel(r.from) + ' – ' + ymLabel(r.to);
   el.textContent = long + ' · ' + when + (d.cols ? ' · ' + d.cols.filter((c) => c[f]).length + ' columns' : '');
 }));
 // Opening or closing a box is kept as a filter, so a closed box costs nothing to draw.
@@ -350,7 +353,7 @@ dash.onData(() => { const on = (dx.param('t_open') || '').split('|'); document.q
 // The four summary cards.
 T4.forEach(([f]) => dash.draw('k4-' + f, (el) => { const d = data4(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : dx.fmt.int(d.tot[f]); }));
 dash.draw('k4-per', (el) => { const r = range4(); el.textContent = !r ? '—' : !r.acc ? ymLabel(r.to) : ymLabel(r.from) + ' – ' + ymLabel(r.to); });
-dash.draw('k4-stkper', (el) => { const r = range4(); el.textContent = !r ? '—' : 'End of ' + ymLabel(r.to); });
+dash.draw('k4-stkper', (el) => { el.textContent = dx.ok('months') ? 'On ' + stkLabel() : '—'; });
 // Filters.
 dx.multi('f4-blk', 't_blk', ['dealers'], 'ALL', () => dx.uniq(d4(), 'blk').map((v) => [v, v]), ['t_tr', 't_prov', 't_code']);
 dx.multi('f4-tr', 't_tr', ['dealers'], 'ALL', (p) => dx.uniq(pick4(d4(), p, [['t_blk', 'blk']]), 'tr').map((v) => [v, 'TR ' + v]), ['t_prov', 't_code']);

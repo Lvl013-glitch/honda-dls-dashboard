@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css?v=20261209b">
-<link rel="stylesheet" href="css/style.css?v=20261209b">
-<link rel="stylesheet" href="css/app.css?v=20261209b">
+<link rel="stylesheet" href="css/shell.css?v=20261209c">
+<link rel="stylesheet" href="css/style.css?v=20261209c">
+<link rel="stylesheet" href="css/app.css?v=20261209c">
 </head>
 <body>
 <!-- Firebase is not set up yet -->
@@ -351,7 +351,7 @@
     <details class="dx-details t4box" data-m="k"><summary class="dx-sum">STK <span class="dx-sumhint" data-draw="p4-h-k" data-source="months"></span></summary><div class="dx-scroll t4wrap" data-draw="p4-k" data-source="months"></div></details>
     <p class="dx-abbr">Each cell: units (share of the row's total). Columns: model code › model type › colour code. DLS = Dealer Sale · THS = TH Sales · STK = Dealer Stock</p>
     <details class="dx-defs"><summary>How each figure is worked out</summary>
-      <p>Current month is the latest month in the data, to the last day counted. Accum adds up DLS, THS and Quota net over every month from From to To. Stock cannot be added up over months, so STK is the stock at the end of the To month (for the latest month, on the stock date).</p>
+      <p>Current month is the latest month in the data, to the last day counted. Accum adds up DLS, THS and Quota net over every month from From to To. STK is always today's stock: the latest stock date in the data, whatever the period chosen.</p>
       <p>The % in brackets is each colour's share of that row's total for the box's measure, so a row adds up to 100%. Rows and totals cover the dealers on the dealer list; columns show only the model, type and colour combinations that have units. Open a box to show its table; a closed box is not drawn, which keeps the page quick.</p>
     </details>
   </section>
@@ -363,7 +363,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=20261209b"></script>
-<script src="js/app.js?v=20261209b"></script>
+<script src="js/firebase-config.js?v=20261209c"></script>
+<script src="js/app.js?v=20261209c"></script>
 </body>
 </html>
