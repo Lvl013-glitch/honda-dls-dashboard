@@ -319,7 +319,7 @@ const fitPage = (page) => {
   const rank = (b) => (kept(b) ? 100 : 0) + Number(b.dataset.order);
   for (const b of [...btns].sort((x, y) => rank(x) - rank(y))) { if (!over()) break; setGrp(page, b.dataset.grp, false); }
 };
-const fitShown = () => fitPage(pages().find((p) => !p.hidden));
+const fitShown = () => { if (window.dxUnalign) window.dxUnalign(); fitPage(pages().find((p) => !p.hidden)); if (window.dxAlign) window.dxAlign(); };
 let fitTimer = null;
 const fitSoon = (ms) => { clearTimeout(fitTimer); fitTimer = setTimeout(fitShown, ms); };
 document.querySelectorAll('.dx-colt').forEach((b) => b.addEventListener('click', () => {
@@ -470,5 +470,50 @@ if (fullBtn) fullBtn.addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', syncFull);
 document.addEventListener('webkitfullscreenchange', syncFull);
+
+// Summary: Sum by TR and the dealer list share their column widths, so each month's columns line up, and scroll sideways together.
+const LABELS = ['blk', 'key', 'rank', 'tr', 'code', 'name', 'province', 'grade'];
+const alignP1 = () => {
+  const A = document.querySelector('table[data-source="p1_tr"]'), B = document.getElementById('p1-table');
+  if (!A || !B || !A.offsetParent || !B.offsetParent) return;
+  const heads = (t) => [...t.querySelectorAll('thead tr:not(.dx-gh) th[data-field]')];
+  const hA = heads(A), hB = heads(B), all = [...hA, ...hB];
+  all.forEach((th) => { th.style.width = ''; th.style.minWidth = ''; });
+  // Measure each table at its natural width, not stretched to the screen.
+  A.style.width = 'max-content'; B.style.width = 'max-content';
+  const shown = (th) => th.offsetParent !== null;
+  const w = (th) => th.getBoundingClientRect().width;
+  const isLab = (th) => LABELS.includes(th.dataset.field);
+  const W = {};
+  all.filter((th) => !isLab(th) && shown(th)).forEach((th) => { W[th.dataset.field] = Math.max(W[th.dataset.field] || 0, Math.ceil(w(th))); });
+  const lab = (hs) => hs.filter((th) => isLab(th) && shown(th));
+  const LA = lab(hA).reduce((s, th) => s + w(th), 0), LB = lab(hB).reduce((s, th) => s + w(th), 0), L = Math.ceil(Math.max(LA, LB));
+  all.filter((th) => !isLab(th) && shown(th)).forEach((th) => { const v = W[th.dataset.field] + 'px'; th.style.width = v; th.style.minWidth = v; });
+  // The extra label width goes to the TR column above and the dealer name below.
+  const grow = (hs, have, field) => { const th = hs.find((x) => x.dataset.field === field); if (th) { const v = Math.ceil(w(th) + (L - have)) + 'px'; th.style.width = v; th.style.minWidth = v; } };
+  grow(hA, LA, 'key'); grow(hB, LB, 'name');
+  const total = L + Object.keys(W).reduce((s, k) => s + W[k], 0);
+  A.style.width = total + 'px'; B.style.width = total + 'px';
+};
+const syncScroll = () => {
+  const a = document.querySelector('table[data-source="p1_tr"]'), b = document.getElementById('p1-table');
+  const sa = a && a.closest('.dx-scroll'), sb = b && b.closest('.dx-scroll');
+  if (!sa || !sb || sa.dataset.sync) return;
+  sa.dataset.sync = '1';
+  let busy = false;
+  const link = (from, to) => from.addEventListener('scroll', () => { if (busy) return; busy = true; to.scrollLeft = from.scrollLeft; requestAnimationFrame(() => { busy = false; }); });
+  link(sa, sb); link(sb, sa);
+};
+syncScroll();
+let alignTimer = null;
+const alignSoon = () => { clearTimeout(alignTimer); alignTimer = setTimeout(() => requestAnimationFrame(alignP1), 120); };
+dash.onData(alignSoon);
+window.addEventListener('resize', alignSoon);
+document.querySelectorAll('.dx-tab, .dx-colt').forEach((b) => b.addEventListener('click', () => setTimeout(alignSoon, 80)));
+const sumDet = document.getElementById('sum-by-tr');
+if (sumDet) sumDet.addEventListener('toggle', alignSoon);
+window.dxAlign = alignSoon;
+// Before the page works out which column groups fit, the two tables go back to their own widths.
+window.dxUnalign = () => { const A = document.querySelector('table[data-source="p1_tr"]'), B = document.getElementById('p1-table'); [A, B].forEach((t) => { if (!t) return; t.style.width = ''; t.querySelectorAll('thead th[data-field]').forEach((th) => { th.style.width = ''; th.style.minWidth = ''; }); }); };
 
 })();
