@@ -18,6 +18,9 @@
   firebase.initializeApp(CFG);
   const auth = firebase.auth(), db = firebase.firestore();
   const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+  // The browser's install prompt can come before the dashboard scripts load: kept for the Install button.
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__dlsBip = e; });
+  window.addEventListener('appinstalled', () => { window.__dlsBip = null; });
   const APP = window.APP = {auth, db, CFG, DOMAIN, emailOf, validUser, validPin, TS, profile: null};
 
   // ---------- Who is signing in: IP as the browser sees it, and the device.

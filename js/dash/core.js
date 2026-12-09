@@ -420,17 +420,24 @@ if (backBtn) backBtn.addEventListener('click', () => {
 
 // Install: the browser's own prompt where it offers one, otherwise the steps for each system.
 const sheet = document.getElementById('install-sheet');
-let installEvt = null;
+let installEvt = window.__dlsBip || null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const b = document.getElementById('btn-install-now'); if (b) b.hidden = false; });
 const ua = navigator.userAgent || '';
 const os = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'windows';
 const openSheet = (open) => { if (!sheet) return; sheet.hidden = !open; if (open) { sheet.querySelectorAll('.dx-os').forEach((d) => d.classList.toggle('dx-mine', d.dataset.os === os)); const c = document.getElementById('btn-install-close'); if (c) c.focus(); } else { const b = document.getElementById('btn-install'); if (b) b.focus(); } };
 const onClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-onClick('btn-install', () => openSheet(true));
+// On a computer or Android with Chrome or Edge, Install goes straight to the browser's own install prompt; elsewhere it shows the steps.
+const promptInstall = () => { if (!installEvt) return false; const e = installEvt; e.prompt(); const done = (c) => { installEvt = null; const n = document.getElementById('btn-install-now'); if (n) n.hidden = true; if (c && c.outcome === 'accepted') { const i = document.getElementById('btn-install'); if (i) i.hidden = true; } }; (e.userChoice || Promise.resolve()).then(done, () => done()); return true; };
+onClick('btn-install', () => { if (!promptInstall()) openSheet(true); });
+// Opened as the installed app already: no Install button.
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const hideInstall = () => { const i = document.getElementById('btn-install'); if (i && standalone()) i.hidden = true; };
+hideInstall();
+window.addEventListener('appinstalled', () => { installEvt = null; const i = document.getElementById('btn-install'); if (i) i.hidden = true; openSheet(false); });
 onClick('btn-install-close', () => openSheet(false));
 if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) openSheet(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet && !sheet.hidden) openSheet(false); });
-onClick('btn-install-now', () => { if (!installEvt) return; installEvt.prompt(); const done = () => { installEvt = null; const b = document.getElementById('btn-install-now'); if (b) b.hidden = true; }; (installEvt.userChoice || Promise.resolve()).then(done, done); });
+onClick('btn-install-now', () => { promptInstall(); });
 onClick('btn-copy', () => {
   const inp = document.getElementById('install-link'), a = document.querySelector('.dx-copy-a'), b = document.querySelector('.dx-copy-b');
   const ok = () => { if (a && b) { a.hidden = true; b.hidden = false; setTimeout(() => { a.hidden = false; b.hidden = true; }, 1800); } };

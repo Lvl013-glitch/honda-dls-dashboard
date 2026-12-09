@@ -254,3 +254,4 @@
 .dx-table.t4 tr.dx-sub td.t4l0,.dx-table.t4 tr.dx-tot td.t4l0{background:var(--color-panel)}
 .dx-f.dx-off{opacity:.45}
 @media print{.dx-msp{display:none}.dx-head{position:static}.dx-acts,.dx-ftog,.dx-back,.dx-sheet,.dx-fbox{display:none}.dx-tabs,.dx-filters,.dx-toolbar .dx-seg,.dx-btn{display:none}.dx-page{break-before:page}.dx-scroll{max-height:none;overflow:visible}.dx-table thead th{position:static}}
+.dx-act[hidden]{display:none}
