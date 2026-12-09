@@ -281,7 +281,8 @@ const data4 = () => {
 
 const esc4 = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const int4 = (v) => (v ? dx.fmt.int(v) : '');
-const cell4 = (v, base) => (v ? int4(v) + '<span class="t4r">(' + (base > 0 ? ((v / base) * 100).toFixed(1) : '0.0') + '%)</span>' : '');
+// Units and their share of the row's total, in two cells side by side.
+const cell4 = (v, base, cls) => '<td class="t4u' + cls + '">' + int4(v) + '</td><td class="t4p' + cls + '">' + (v ? (base > 0 ? ((v / base) * 100).toFixed(1) : '0.0') + '%' : '') + '</td>';
 const MAXC4 = 160;
 const built4 = {};
 // One box: a table for one measure. Built as one piece of HTML, and only rebuilt when its numbers or layout change.
@@ -318,22 +319,23 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
   });
   const span = (keyOf) => { const out = []; items.forEach((it) => { const k = keyOf(it); const lastG = out[out.length - 1]; if (lastG && lastG.k === k) lastG.n++; else out.push({k, n: 1, c: it.c, code: it.code}); }); return out; };
   let h = '<table class="dx-table t4"><thead>';
-  h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="3" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') + '<th rowspan="3" class="t4tot">Total</th>' +
-    span((it) => it.c.code).map((g) => '<th colspan="' + g.n + '" class="t4g">' + esc4(g.c.code) + '</th>').join('') + '</tr>';
-  h += '<tr class="t4h2">' + span((it) => (it.code ? it.c.code + '\u0002' : it.c.code + '\u0001' + it.c.type)).map((g) => (g.code ? '<th class="t4g t4csub">All types</th>' : '<th colspan="' + g.n + '" class="t4g">' + esc4(g.c.type) + '</th>')).join('') + '</tr>';
-  h += '<tr class="t4h3">' + items.map((it) => (it.code ? '<th class="t4sub t4csub">Code total</th>' : it.sub ? '<th class="t4sub">Type total</th>' : '<th>' + esc4(it.c.color) + '</th>')).join('') + '</tr></thead><tbody>';
+  h += '<tr class="t4h1">' + LBL.map(([, l], i) => '<th rowspan="4" class="dx-l t4l t4l' + i + '">' + l + '</th>').join('') + '<th rowspan="4" class="t4tot">Total</th>' +
+    span((it) => it.c.code).map((g) => '<th colspan="' + g.n * 2 + '" class="t4g">' + esc4(g.c.code) + '</th>').join('') + '</tr>';
+  h += '<tr class="t4h2">' + span((it) => (it.code ? it.c.code + '\u0002' : it.c.code + '\u0001' + it.c.type)).map((g) => (g.code ? '<th colspan="2" class="t4g t4csub">All types</th>' : '<th colspan="' + g.n * 2 + '" class="t4g">' + esc4(g.c.type) + '</th>')).join('') + '</tr>';
+  h += '<tr class="t4h3">' + items.map((it) => (it.code ? '<th colspan="2" class="t4sub t4csub">Code total</th>' : it.sub ? '<th colspan="2" class="t4sub">Type total</th>' : '<th colspan="2">' + esc4(it.c.color) + '</th>')).join('') + '</tr>';
+  h += '<tr class="t4h4">' + items.map((it) => { const k = it.code ? ' t4sub t4csub' : it.sub ? ' t4sub' : ''; return '<th class="t4u' + k + '">Unit</th><th class="t4p' + k + '">Ratio</th>'; }).join('') + '</tr></thead><tbody>';
   // Each line: its units per colour and per model type, each with its share of the line's own total.
   const line = (labels, codes, cls) => {
     const v = new Array(cols.length).fill(0);
     let t = 0;
     codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x && x[f]) { v[i] += x[f]; t += x[f]; } }); });
     if (!t) return '';
-    const cells = items.map((it) => (it.sub ? '<td class="t4sub' + (it.code ? ' t4csub' : '') + '">' + cell4(it.members.reduce((s2, j) => s2 + v[j], 0), t) + '</td>' : '<td>' + cell4(v[it.idx], t) + '</td>')).join('');
+    const cells = items.map((it) => (it.sub ? cell4(it.members.reduce((s2, j) => s2 + v[j], 0), t, it.code ? ' t4sub t4csub' : ' t4sub') : cell4(v[it.idx], t, ''))).join('');
     return '<tr class="' + cls + '">' + labels.map((l, i) => '<td class="dx-t t4l t4l' + i + '">' + esc4(l) + '</td>').join('') + '<td class="t4tot">' + int4(t) + '</td>' + cells + '</tr>';
   };
   const blank = (n) => new Array(n).fill('');
   const all = d.dealers.map((x) => x.code);
-  let body = line(['Total', ...blank(nl - 1)], all, 'dx-tot');
+  let body = '';
   const blks = [...new Set(d.dealers.map((x) => x.blk))];
   for (const blk of blks) {
     const inB = d.dealers.filter((x) => x.blk === blk);
@@ -349,6 +351,8 @@ const box4 = (f) => dash.draw('p4-' + f, (el) => {
     }
     if (level === 'dealer' && trs.length > 1) body += line(['BLK ' + blk + ' total', '', '', '', ''], inB.map((x) => x.code), 'dx-tot');
   }
+  // The grand total closes the table.
+  body += line(['Total', ...blank(nl - 1)], all, 'dx-tot t4grand');
   el.innerHTML = h + body + '</tbody></table>';
 });
 T4.forEach(([f]) => box4(f));

@@ -259,11 +259,15 @@
 .dx-table.t4 thead th.t4sub{background:color-mix(in srgb,var(--t4c,#cc0000) 16%,var(--color-bg));color:var(--hd-ink);font-weight:700}
 .dx-table.t4 td{padding:4px 7px;border-bottom:1px solid color-mix(in srgb,var(--dx-line) 70%,transparent);border-left:1px solid color-mix(in srgb,var(--dx-line) 45%,transparent);vertical-align:top}
 .dx-table.t4 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--color-fg) 2.5%,var(--color-bg))}
-.dx-table.t4 td .t4r{display:block;font-size:.82em;color:color-mix(in srgb,var(--color-fg) 55%,var(--color-bg));font-weight:400;letter-spacing:.01em}
 .dx-table.t4 td.t4tot{font-weight:700;background:color-mix(in srgb,var(--t4c,#cc0000) 7%,var(--color-bg))!important;color:var(--hd-ink)}
 .dx-table.t4 td.t4sub{font-weight:700;background:color-mix(in srgb,var(--t4c,#cc0000) 6%,var(--color-bg))!important;border-left:1px solid color-mix(in srgb,var(--t4c,#cc0000) 30%,transparent);border-right:1px solid color-mix(in srgb,var(--t4c,#cc0000) 30%,transparent)}
 .dx-table.t4 thead th.t4csub{background:color-mix(in srgb,var(--t4c,#cc0000) 30%,var(--color-bg));color:var(--hd-ink);font-weight:800}
 .dx-table.t4 td.t4csub{background:color-mix(in srgb,var(--t4c,#cc0000) 13%,var(--color-bg))!important;border-right:2px solid color-mix(in srgb,var(--t4c,#cc0000) 45%,transparent)}
+.dx-table.t4 thead tr.t4h4 th{top:69px;background:var(--color-bg);color:var(--color-fg-muted);font-weight:600;font-size:.9em}
+.dx-table.t4 td.t4u{border-left:1px solid color-mix(in srgb,var(--dx-line) 80%,transparent)}
+.dx-table.t4 td.t4p,.dx-table.t4 thead th.t4p{border-left:0;color:color-mix(in srgb,var(--color-fg) 58%,var(--color-bg));font-weight:400;font-size:.9em}
+.dx-table.t4 td.t4p.t4sub{color:var(--hd-ink);font-weight:600}
+.dx-table.t4 tr.t4grand td{border-top:2px solid var(--hd-ink);position:sticky;bottom:0;z-index:1}
 .dx-table.t4 .t4l0{position:sticky;left:0;z-index:1;background:var(--color-bg)}
 .dx-table.t4 thead .t4l0{z-index:5}
 .dx-table.t4 tr.dx-sub td{background:color-mix(in srgb,var(--color-fg) 6%,var(--color-bg))!important;font-weight:700}
