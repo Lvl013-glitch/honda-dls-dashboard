@@ -268,16 +268,16 @@
     const p = APP.profile, admin = p.role === 'admin';
     $('app-user').textContent = (p.name || p.user) + ' · ' + (admin ? 'Admin' : 'Member');
     document.querySelectorAll('.ap-admin').forEach((el) => { el.hidden = !admin; });
-    if (!admin && /management/.test(location.hash)) history.replaceState(null, '', '#sort-by-code');
+    if (!admin && /management|manual/.test(location.hash)) history.replaceState(null, '', '#sort-by-code');
     if (started) return;
     started = true;
     try { const v = await db.doc('config/visibility').get(); if (v.exists) APP.applyVisibility(v.data()); } catch (e) { console.warn('visibility', e); }
     BASE.forEach(load);
     await addScript('js/dash/core.js'); await addScript('js/dash/p1.js'); await addScript('js/dash/p23.js');
-    if (admin) await addScript('js/mgmt.js');
+    if (admin) { await addScript('js/mgmt.js'); await addScript('js/manual.js'); }
     // The Management page has no filters or summary cards.
     const root = document.querySelector('.dx'), was = window.dx && dx.afterTab;
-    if (window.dx) dx.afterTab = (id) => { if (was) was(id); root.classList.toggle('dx-on-management', id === 'management'); if (id === 'management' && window.MGMT) MGMT.open(); };
+    if (window.dx) dx.afterTab = (id) => { if (was) was(id); root.classList.toggle('dx-on-management', id === 'management'); root.classList.toggle('dx-on-manual', id === 'manual'); if (id === 'management' && window.MGMT) MGMT.open(); if (id === 'manual' && window.MANUAL) MANUAL.open(); };
     const cur = (location.hash || '').slice(1);
     if (cur && window.dx && dx.openTab) dx.openTab(cur, false);
     new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== (m.target.getAttribute('hidden') === null))) schedule(); })
