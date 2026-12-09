@@ -397,4 +397,158 @@ dx.multi('f4-mname', 't_mname', ['skus'], 'ALL', (p) => dx.uniq(pick4(s4(), p, [
   sel.onchange = () => dash.setParams({['t_' + which]: sel.value, t_mode: 'acc'});
 }));
 
+// ---------- Page 5: Compare
+// One measure against another (DLS, THS or Quota net) for rows of dealers and columns of models, as a summary or a ranking.
+Object.assign(dx.defaults, {v_a: 'ds', v_b: 'qn', v_mode: 'cur', v_level: 'dealer', v_col: 'series', v_view: 'summary'});
+const M5 = {ds: 'DLS', th: 'THS', qn: 'Quota net'};
+const COL5 = {series: ['series'], mname: ['model_name'], mcode: ['model_code'], mtype: ['model_code', 'model_type'], color: ['model_code', 'model_type', 'color']};
+const range5 = () => {
+  const list = rep4().map((m) => m.ym), last = last4(), p = dash.params();
+  if (!last) return null;
+  if (dx.param('v_mode') !== 'acc') return {from: last, to: last, months: [last], acc: false};
+  let to = list.includes(p.v_to) ? p.v_to : last;
+  let from = list.includes(p.v_from) ? p.v_from : (list.find((v) => v.slice(0, 4) === to.slice(0, 4)) || to);
+  if (from > to) [from, to] = [to, from];
+  return {from, to, months: list.filter((v) => v >= from && v <= to), acc: true};
+};
+const MF5 = [['v_ser', 'series'], ['v_mname', 'model_name'], ['v_mcode', 'model_code'], ['v_mtype', 'model_type'], ['v_color', 'color']];
+const DF5 = [['v_blk', 'blk'], ['v_tr', 'tr'], ['v_prov', 'province'], ['v_code', 'code']];
+let agg5 = {key: null, val: null};
+const data5 = () => {
+  if (!dx.ok('months', 'dealers', 'skus')) return {wait: 'Loading…'};
+  const r = range5();
+  if (!r) return {wait: '—'};
+  const got = r.months.map((ym) => dash.data(dx.monthId(ym)));
+  if (got.some((g) => g.status === 'error')) return {wait: 'Some months did not load. Tap Refresh and try again.'};
+  const n = got.filter((g) => g.status === 'ok').length;
+  if (n < got.length) return {wait: 'Loading ' + n + ' of ' + got.length + ' months…'};
+  const p = dash.params(), colBy = COL5[dx.param('v_col')] || COL5.series;
+  const key = JSON.stringify([r.from, r.to, dx.param('v_col'), ...DF5.map(([k]) => p[k]), ...MF5.map(([k]) => p[k]), d4().length, s4().length]);
+  if (agg5.key === key) return agg5.val;
+  const dealers = pick4(d4(), p, DF5);
+  const dset = new Set(dealers.map((d) => d.code));
+  const col = new Map();
+  for (const s of pick4(s4(), p, MF5)) col.set(s.sku, colBy.map((c) => s[c] || '—').join(' '));
+  const acc = new Map(), cols = new Map();
+  for (const g of got) for (const row of g.data) {
+    if (!dset.has(row.code)) continue;
+    const ck = col.get(row.sku);
+    if (ck === undefined) continue;
+    const add = {ds: Number(row.ds) || 0, th: Number(row.th) || 0, qn: Number(row.qn) || 0};
+    if (!add.ds && !add.th && !add.qn) continue;
+    let m = acc.get(row.code);
+    if (!m) acc.set(row.code, (m = new Map()));
+    let v = m.get(ck);
+    if (!v) m.set(ck, (v = {ds: 0, th: 0, qn: 0}));
+    let t = cols.get(ck);
+    if (!t) cols.set(ck, (t = {key: ck, ds: 0, th: 0, qn: 0}));
+    for (const f of ['ds', 'th', 'qn']) { v[f] += add[f]; t[f] += add[f]; }
+  }
+  const colList = [...cols.values()].sort((a, b) => String(a.key).localeCompare(String(b.key), 'en', {numeric: true}));
+  const tot = {ds: 0, th: 0, qn: 0};
+  colList.forEach((c) => { tot.ds += c.ds; tot.th += c.th; tot.qn += c.qn; });
+  agg5 = {key, val: {r, dealers, acc, cols: colList, tot}};
+  return agg5.val;
+};
+const pct5 = (a, b) => (b > 0 ? (a / b) * 100 : null);
+const pcell5 = (a, b) => { const v = pct5(a, b); return v == null ? '<td class="t5p"></td>' : '<td class="t5p ' + (v >= 100 ? 't5ok' : v < 80 ? 't5lo' : '') + '">' + v.toFixed(1) + '%</td>'; };
+const MAXC5 = 80;
+let built5 = null;
+dash.draw('p5-table', (el) => {
+  const d = data5();
+  const A = dx.param('v_a'), B = dx.param('v_b'), level = dx.param('v_level'), view = dx.param('v_view');
+  const key = d.wait ? 'w:' + d.wait : [agg5.key, A, B, level, view].join('#');
+  if (built5 === key && el.firstChild) return;
+  built5 = key;
+  if (d.wait) { el.innerHTML = '<p class="t4msg">' + esc4(d.wait) + '</p>'; return; }
+  const cols = d.cols.filter((c) => c[A] || c[B]);
+  if (!cols.length) { el.innerHTML = '<p class="t4msg">Nothing to compare for these filters.</p>'; return; }
+  if (cols.length > MAXC5) { el.innerHTML = '<p class="t4msg">' + cols.length + ' columns: too many to show. Pick fewer models in the Model filters, or show columns by Series or Model name.</p>'; return; }
+  const LBL = {dealer: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province'], ['code', 'Code'], ['name', 'Dealer']], prov: [['blk', 'BLK'], ['tr', 'TR'], ['province', 'Province']], tr: [['blk', 'BLK'], ['tr', 'TR']], blk: [['blk', 'BLK']]}[level] || [];
+  const rank = view === 'rank';
+  const nl = LBL.length + (rank ? 1 : 0);
+  const la = esc4(M5[A]), lb = esc4(M5[B]);
+  const totHead = '<th class="t5a t4sub">' + la + '</th><th class="t5b t4sub">' + lb + '</th><th class="t5p t4sub">%</th>';
+  let h = '<table class="dx-table t4 t5"><thead><tr class="t4h1">' + (rank ? '<th rowspan="2" class="dx-l t4l t4l0">Rank</th>' : '') +
+    LBL.map(([, l], i) => '<th rowspan="2" class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('') +
+    // In a ranking the Total, which sets the order, comes first; in a summary it closes the row.
+    (rank ? '<th colspan="3" class="t4tot">Total</th>' : '') + cols.map((c) => '<th colspan="3" class="t4g">' + esc4(c.key) + '</th>').join('') + (rank ? '' : '<th colspan="3" class="t4tot">Total</th>') + '</tr><tr class="t4h3">' +
+    (rank ? totHead : '') + cols.map(() => '<th class="t5a">' + la + '</th><th class="t5b">' + lb + '</th><th class="t5p">%</th>').join('') + (rank ? '' : totHead) + '</tr></thead><tbody>';
+  // One line: A and B per column and in total, and A as a share of B.
+  const sums = (codes) => {
+    const v = cols.map(() => ({a: 0, b: 0})); let ta = 0, tb = 0;
+    codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x) { v[i].a += x[A]; v[i].b += x[B]; ta += x[A]; tb += x[B]; } }); });
+    return {v, ta, tb};
+  };
+  const line = (labels, s, cls, rk) => {
+    if (!s.ta && !s.tb) return '';
+    const tot = '<td class="t5a t4sub">' + int4(s.ta) + '</td><td class="t5b t4sub">' + int4(s.tb) + '</td>' + pcell5(s.ta, s.tb).replace('class="t5p', 'class="t5p t4sub');
+    return '<tr class="' + cls + '">' + (rank ? '<td class="t4l t4l0 t5rk">' + (rk || '') + '</td>' : '') +
+      labels.map((l, i) => '<td class="dx-t t4l t4l' + (i + (rank ? 1 : 0)) + '">' + esc4(l) + '</td>').join('') +
+      (rank ? tot : '') + s.v.map((x) => '<td class="t5a">' + int4(x.a) + '</td><td class="t5b">' + int4(x.b) + '</td>' + pcell5(x.a, x.b)).join('') + (rank ? '' : tot) + '</tr>';
+  };
+  const blank = (n) => new Array(n).fill('');
+  const units = [];
+  const blks = [...new Set(d.dealers.map((x) => x.blk))];
+  for (const blk of blks) {
+    const inB = d.dealers.filter((x) => x.blk === blk);
+    if (level === 'blk') { units.push({labels: [blk], codes: inB.map((x) => x.code)}); continue; }
+    for (const tr of [...new Set(inB.map((x) => x.tr))]) {
+      const inT = inB.filter((x) => x.tr === tr);
+      if (level === 'tr') { units.push({labels: [blk, 'TR ' + tr], codes: inT.map((x) => x.code)}); continue; }
+      if (level === 'prov') { [...new Set(inT.map((x) => x.province))].forEach((pv) => units.push({labels: [blk, 'TR ' + tr, pv], codes: inT.filter((x) => x.province === pv).map((x) => x.code)})); continue; }
+      inT.forEach((x) => units.push({labels: [x.blk, x.tr, x.province, x.code, x.name], codes: [x.code], blk, tr}));
+    }
+  }
+  units.forEach((u) => { u.s = sums(u.codes); });
+  let body = '';
+  if (rank) {
+    // Ranking: highest share of B first; lines without B after them, by A.
+    const live = units.filter((u) => u.s.ta || u.s.tb);
+    live.sort((x, y) => { const px = pct5(x.s.ta, x.s.tb), py = pct5(y.s.ta, y.s.tb); if (px == null && py == null) return y.s.ta - x.s.ta; if (px == null) return 1; if (py == null) return -1; return py - px || y.s.ta - x.s.ta; });
+    live.forEach((u, i) => { body += line(u.labels, u.s, i < 10 ? 't5top' : '', i + 1); });
+  } else if (level === 'dealer') {
+    // Summary: dealers with a TR total and a block total under them.
+    for (const blk of blks) {
+      const inB = units.filter((u) => u.blk === blk);
+      const trs = [...new Set(inB.map((u) => u.tr))];
+      for (const tr of trs) {
+        const inT = inB.filter((u) => u.tr === tr);
+        inT.forEach((u) => { body += line(u.labels, u.s, ''); });
+        if (inT.length > 1) body += line([blk, 'TR ' + tr + ' total', '', '', ''], sums(inT.flatMap((u) => u.codes)), 'dx-sub');
+      }
+      if (trs.length > 1) body += line(['BLK ' + blk + ' total', '', '', '', ''], sums(inB.flatMap((u) => u.codes)), 'dx-tot');
+    }
+  } else units.forEach((u) => { body += line(u.labels, u.s, ''); });
+  body += line(['Total', ...blank(LBL.length - 1)], sums(d.dealers.map((x) => x.code)), 'dx-tot t4grand', '');
+  el.innerHTML = h + body + '</tbody></table>';
+});
+// Cards and headings.
+dash.draw('k5-a', (el) => { const d = data5(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : dx.fmt.int(d.tot[dx.param('v_a')]); });
+dash.draw('k5-b', (el) => { const d = data5(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : dx.fmt.int(d.tot[dx.param('v_b')]); });
+dash.draw('k5-p', (el) => { const d = data5(); const v = d.wait ? null : pct5(d.tot[dx.param('v_a')], d.tot[dx.param('v_b')]); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = v == null ? '—' : v.toFixed(1) + '%'; });
+dash.draw('k5-gap', (el) => { const d = data5(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : dx.fmt.int(d.tot[dx.param('v_a')] - d.tot[dx.param('v_b')]); });
+['k5-al', 'k5-al2'].forEach((n) => dash.draw(n, (el) => { el.textContent = M5[dx.param('v_a')]; }));
+['k5-bl', 'k5-bl2'].forEach((n) => dash.draw(n, (el) => { el.textContent = M5[dx.param('v_b')]; }));
+['k5-per', 'p5-per'].forEach((n) => dash.draw(n, (el) => { const r = dx.ok('months') ? range5() : null; el.textContent = !r ? '—' : !r.acc ? ymLabel(r.to) + ' (latest month)' : ymLabel(r.from) + ' – ' + ymLabel(r.to); }));
+// Filters: dealers, then models, each list narrowed by the ones before it.
+DF5.forEach(([k, c], i) => dx.multi('f5-' + c, k, ['dealers'], 'ALL', (p) => {
+  const rows = pick4(d4(), p, DF5.slice(0, i));
+  return c === 'code' ? rows.map((x) => [x.code, x.code + ' · ' + x.name]) : dx.uniq(rows, c).map((v) => [v, c === 'tr' ? 'TR ' + v : v]);
+}, DF5.slice(i + 1).map(([q]) => q)));
+MF5.forEach(([k, c], i) => dx.multi('f5-' + c, k, ['skus', 'period'], 'ALL', (p) => dx.uniq(pick4(dx.modelsShown(), p, MF5.slice(0, i)), c).map((v) => [v, v]), MF5.slice(i + 1).map(([q]) => q)));
+['from', 'to'].forEach((which) => dash.draw('f5-' + which, (sel) => {
+  const ok = dx.ok('months');
+  const r = ok ? range5() : null;
+  const acc = dx.param('v_mode') === 'acc';
+  sel.disabled = !ok || !acc;
+  if (!ok || !r) { sel.replaceChildren(new Option('—', '')); return; }
+  const list = rep4().map((m) => m.ym).reverse();
+  sel.replaceChildren(...list.map((ym) => new Option(ymLabel(ym), ym)));
+  sel.value = which === 'from' ? r.from : r.to;
+  const box = sel.closest('.dx-f');
+  if (box) box.classList.toggle('dx-off', !acc);
+  sel.onchange = () => dash.setParams({['v_' + which]: sel.value, v_mode: 'acc'});
+}));
+
 })();

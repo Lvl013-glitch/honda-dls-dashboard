@@ -372,12 +372,16 @@ setHH();
 
 // The filter box opens and closes; its button is marked while a filter of the page on show is on.
 const fbox = document.getElementById('dx-fbody'), ftog = document.getElementById('btn-ftog');
-const FKEYS = {'sort-by-code': ['ym', 'blk', 'tr', 'prov', 'mcat', 'pos', 'ser', 'mname', 'mcode', 'mtype', 'color'], 'stock-detail': ['ym', 'd_blk', 'd_tr', 'd_code', 'd_mcat', 'd_pos'], 'camp-2www': ['c_blk', 'c_tr', 'c_prov', 'c_mcat', 'c_pos', 'c_status'], 'type-color': ['t_mode', 't_from', 't_to', 't_blk', 't_tr', 't_prov', 't_code', 't_ser', 't_mname']};
+const FKEYS = {'sort-by-code': ['ym', 'blk', 'tr', 'prov', 'mcat', 'pos', 'ser', 'mname', 'mcode', 'mtype', 'color'], 'stock-detail': ['ym', 'd_blk', 'd_tr', 'd_code', 'd_mcat', 'd_pos'], 'camp-2www': ['c_blk', 'c_tr', 'c_prov', 'c_mcat', 'c_pos', 'c_status'], 'type-color': ['t_mode', 't_from', 't_to', 't_blk', 't_tr', 't_prov', 't_code', 't_ser', 't_mname'], 'compare': ['v_mode', 'v_from', 'v_to', 'v_blk', 'v_tr', 'v_prov', 'v_code', 'v_ser', 'v_mname', 'v_mcode', 'v_mtype', 'v_color']};
 const shownId = () => (pages().find((p) => !p.hidden) || {}).id;
-const markFon = () => { if (!ftog) return; const p = dash.params(); const on = (FKEYS[shownId()] || []).some((k) => p[k]); if (ftog.classList.contains('dx-fon') !== on) ftog.classList.toggle('dx-fon', on); };
+// The Filters button shows how many filters of the page on show are on.
+const markFon = () => { if (!ftog) return; const p = dash.params(); const n = (FKEYS[shownId()] || []).filter((k) => p[k]).length; const on = n > 0; if (ftog.classList.contains('dx-fon') !== on) ftog.classList.toggle('dx-fon', on); const t = on ? 'Filters · ' + n + ' on' : 'Filters'; if (ftog.textContent !== t) ftog.textContent = t; };
 const setFbox = (open) => { if (!fbox || !ftog) return; fbox.hidden = !open; ftog.setAttribute('aria-expanded', String(open)); setHH(); };
 if (ftog) ftog.addEventListener('click', () => setFbox(fbox.hidden));
 if (window.innerWidth < 700) setFbox(false);
+// Each filter group gets a short heading.
+const FT = {'sort-by-code stock-detail': ['Report month'], 'sort-by-code': ['Dealer', 'Model'], 'stock-detail': ['Dealer', 'Model'], 'camp-2www': ['View', 'Dealer', 'Model', 'Status & sort'], 'type-color': ['Period & rows', 'Dealer', 'Model']};
+document.querySelectorAll('.dx-fset').forEach((fs) => (FT[fs.dataset.for] || []).forEach((t, i) => { const g = fs.querySelectorAll(':scope > .dx-fgroup')[i]; if (g && !g.dataset.title) g.dataset.title = t; }));
 dash.onData(markFon);
 dx.afterTab = () => { markFon(); setHH(); };
 
