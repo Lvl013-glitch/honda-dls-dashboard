@@ -40,7 +40,12 @@
       h('div', {class: 'ap-row'},
         h('button', {type: 'button', class: 'dx-act', onclick: () => sec.querySelectorAll('details.mg-card').forEach((d) => { d.open = true; })}, '⊕ Expand all'),
         h('button', {type: 'button', class: 'dx-act', onclick: () => sec.querySelectorAll('details.mg-card').forEach((d) => { d.open = false; })}, '⊖ Collapse all')));
-    sec.replaceChildren(bar);
+    // The page banner, as on the other pages.
+    const hero = document.createElement('div');
+    hero.className = 'dx-hero'; hero.dataset.c = 'mgmt';
+    const icon = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
+    hero.innerHTML = '<span class="dx-hico"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg></span><div class="dx-htx"><h2 class="dx-ht">System Management</h2><p class="dx-hd">Users and PINs, sign-in tracking, which dealers and models show, and data updates. Admins only.</p></div><svg class="dx-hbg" viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+    sec.replaceChildren(hero, bar);
     [tracking, users, dealers, models, summary, upload].forEach((f) => sec.append(f()));
   }
 

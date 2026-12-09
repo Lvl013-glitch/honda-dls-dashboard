@@ -349,3 +349,18 @@ html,body{background:#fff!important;color:#141413}
 .dx-table.t5 thead th.t4sub.t5s2,.dx-table.t5 td.t4sub.t5s2{background:color-mix(in srgb,#047857 9%,#fff)!important}
 .dx-table.t5 thead th.t4sub{vertical-align:middle;font-weight:800;color:#065f46}
 .dx-table.t5 td.t5p.t4sub{border-right:2px solid color-mix(in srgb,#047857 45%,transparent)}
+/* Page banners: each page's symbol, name and what it shows, in the page's own colour. */
+.dx-hero{--tc:#cc0000;position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--tc) 22%,#fff);background:linear-gradient(110deg,color-mix(in srgb,var(--tc) 13%,#fff) 0%,color-mix(in srgb,var(--tc) 4%,#fff) 60%,#fff 100%)}
+.dx-hero[data-c="sum"]{--tc:#cc0000}.dx-hero[data-c="stk"]{--tc:#1d4ed8}.dx-hero[data-c="camp"]{--tc:#c2410c}.dx-hero[data-c="ratio"]{--tc:#7c3aed}.dx-hero[data-c="cmp"]{--tc:#047857}.dx-hero[data-c="mgmt"]{--tc:#374151}
+.dx-hico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--tc);display:grid;place-items:center;box-shadow:0 4px 12px color-mix(in srgb,var(--tc) 35%,transparent)}
+.dx-hico svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dx-htx{min-width:0;position:relative;z-index:1}
+.dx-ht{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--tc);line-height:1.2}
+.dx-hd{margin:2px 0 0;font-size:12.5px;color:#4b4a46;line-height:1.4;max-width:90ch}
+.dx-hbg{position:absolute;right:-10px;top:50%;width:120px;height:120px;transform:translateY(-50%) rotate(-8deg);fill:none;stroke:var(--tc);stroke-width:1.5;opacity:.12;stroke-linecap:round;stroke-linejoin:round}
+.dx-max .dx-hero{display:none}
+@media (max-width:560px){.dx-hd{font-size:11.5px}.dx-hbg{display:none}}
+/* Summary cards: a coloured dot per page, and a light lift. */
+.dx-kpi{box-shadow:0 1px 2px color-mix(in srgb,#000 5%,transparent)}
+.dx-seg4 .dx-segb{padding:6px 14px;font-size:12.5px;font-weight:600}
+.dx-fbox .dx-seg4{height:32px;border-radius:8px}

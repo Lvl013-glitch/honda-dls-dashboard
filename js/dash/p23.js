@@ -399,7 +399,7 @@ dx.multi('f4-mname', 't_mname', ['skus'], 'ALL', (p) => dx.uniq(pick4(s4(), p, [
 
 // ---------- Page 5: Compare
 // One measure against another (DLS, THS or Quota net) for rows of dealers and columns of models, as a summary or a ranking.
-Object.assign(dx.defaults, {v_a: 'ds', v_b: 'qn', v_mode: 'cur', v_level: 'dealer', v_col: 'series', v_view: 'summary'});
+Object.assign(dx.defaults, {v_a: 'ds', v_b: 'qn', v_mode: 'cur', v_level: 'dealer', v_col: 'series', v_view: 'summary', v_det: 'total'});
 const M5 = {ds: 'DLS', th: 'THS', qn: 'Quota net', np: 'NP'};
 // Column levels for each Columns-by choice: the chosen level, then each level under it down to colour.
 const COL5 = {series: ['series', 'model_name', 'ct', 'color'], mname: ['model_name', 'ct', 'color'], mcode: ['ct', 'color'], mtype: ['ct', 'color'], color: ['color']};
@@ -425,8 +425,9 @@ const data5 = () => {
   if (got.some((g) => g.status === 'error')) return {wait: 'Some months did not load. Tap Refresh and try again.'};
   const n = got.filter((g) => g.status === 'ok').length;
   if (n < got.length) return {wait: 'Loading ' + n + ' of ' + got.length + ' months…'};
-  const p = dash.params(), colBy = COL5[dx.param('v_col')] || COL5.series;
-  const key = JSON.stringify([r.from, r.to, dx.param('v_col'), ...DF5.map(([k]) => p[k]), ...MF5.map(([k]) => p[k]), d4().length, s4().length]);
+  // Total shows the chosen level only; Detail breaks it down to colour.
+  const p = dash.params(), lv = COL5[dx.param('v_col')] || COL5.series, colBy = dx.param('v_det') === 'detail' ? lv : lv.slice(0, 1);
+  const key = JSON.stringify([r.from, r.to, dx.param('v_col'), dx.param('v_det'), ...DF5.map(([k]) => p[k]), ...MF5.map(([k]) => p[k]), d4().length, s4().length]);
   if (agg5.key === key) return agg5.val;
   const dealers = pick4(d4(), p, DF5);
   const dset = new Set(dealers.map((d) => d.code));

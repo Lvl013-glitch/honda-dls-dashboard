@@ -8,4 +8,4 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: '572215442034',
   appId: '1:572215442034:web:a4281ee43e75b4c99560eb',
 };
-window.DLS_VERSION = '20261209n';
+window.DLS_VERSION = '20261209o';
