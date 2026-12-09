@@ -402,7 +402,7 @@ dx.multi('f4-mname', 't_mname', ['skus'], 'ALL', (p) => dx.uniq(pick4(s4(), p, [
 Object.assign(dx.defaults, {v_a: 'ds', v_b: 'qn', v_mode: 'cur', v_level: 'dealer', v_col: 'series', v_view: 'summary', v_det: 'total'});
 const M5 = {ds: 'DLS', th: 'THS', qn: 'Quota net', np: 'NP'};
 // Column levels for each Columns-by choice: the chosen level, then each level under it down to colour.
-const COL5 = {series: ['series', 'model_name', 'ct', 'color'], mname: ['model_name', 'ct', 'color'], mcode: ['ct', 'color'], mtype: ['ct', 'color'], color: ['color']};
+const COL5 = {total: ['_all'], series: ['series', 'model_name', 'ct', 'color'], mname: ['model_name', 'ct', 'color'], mcode: ['ct', 'color'], mtype: ['ct', 'color'], color: ['color']};
 const range5 = () => {
   const list = rep4().map((m) => m.ym), last = last4(), p = dash.params();
   if (!last) return null;
@@ -477,7 +477,8 @@ dash.draw('p5-table', (el) => {
   const L = cols[0].path.length;
   const same = (x, y, j) => { for (let k = 0; k <= j; k++) if (x.path[k] !== y.path[k]) return false; return true; };
   const items = [];
-  cols.forEach((c, i) => {
+  // Columns by Total: no model columns, only each row's total.
+  if (dx.param('v_col') !== 'total') cols.forEach((c, i) => {
     items.push({c, idx: i});
     const nx = cols[i + 1];
     for (let j = L - 2; j >= 0; j--) {
