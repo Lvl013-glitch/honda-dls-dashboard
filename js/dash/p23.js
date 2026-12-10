@@ -604,6 +604,7 @@ const M6 = [
   ['fc', 'DLS Fcst', 'Forecast this month at the run-rate: DLS so far ÷ selling days × days in month'],
   ['f5', 'Fcst N-5', 'Forecast from the sales trend: DLS of the 5 months before, accumulated ÷ 5'],
   ['k', 'STK', 'Stock on the stock date'],
+  ['qb', 'Quota bal.', 'Quota balance: quota net not yet delivered by TH this month'],
   ['kf', 'STK EOM', 'Forecast stock at month end: stock + quota balance − DLS still to come (DLS Fcst − DLS)'],
   ['to', 'T/O', 'Turnover now: stock ÷ DLS Fcst'],
   ['tof', 'T/O EOM', 'Turnover at month end: STK EOM ÷ DLS Fcst'],
@@ -628,7 +629,7 @@ const fig6 = (b, per) => {
   const fc = per.sd > 0 && per.sd < per.days ? (b.ds / per.sd) * per.days : b.ds;
   const f5 = b.h5 / 5;
   const kf = b.k + b.qb - Math.max(0, fc - b.ds);
-  return {ds: b.ds, fc, f5, k: b.k, kf, to: fc > 0 ? b.k / fc : 0, tof: fc > 0 ? kf / fc : 0, dq: fc - b.qn, qn: b.qn};
+  return {ds: b.ds, fc, f5, k: b.k, kf, to: fc > 0 ? b.k / fc : 0, tof: fc > 0 ? kf / fc : 0, dq: fc - b.qn, qn: b.qn, qb: b.qb};
 };
 const zero6 = () => ({ds: 0, h5: 0, k: 0, qn: 0, qb: 0});
 const add6 = (into, x) => { into.ds += x.ds; into.h5 += x.h5; into.k += x.k; into.qn += x.qn; into.qb += x.qb; return into; };

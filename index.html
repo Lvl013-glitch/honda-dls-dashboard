@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css?v=20261210p">
-<link rel="stylesheet" href="css/style.css?v=20261210p">
-<link rel="stylesheet" href="css/app.css?v=20261210p">
-<link rel="stylesheet" href="css/manual.css?v=20261210p">
+<link rel="stylesheet" href="css/shell.css?v=20261210q">
+<link rel="stylesheet" href="css/style.css?v=20261210q">
+<link rel="stylesheet" href="css/app.css?v=20261210q">
+<link rel="stylesheet" href="css/manual.css?v=20261210q">
 </head>
 <body>
 <!-- Firebase is not set up yet -->
@@ -192,8 +192,8 @@
       <div class="dx-fset" data-for="sale-perf" hidden>
       <div class="dx-fgroup" data-title="View">
         <div class="dx-f"><span>View</span><select class="dash-select" data-param="w_view" aria-label="View"><option value="summary">Summary</option><option value="rank">Ranking</option></select></div>
-        <div class="dx-f"><span>Measure</span><select class="dash-select" data-param="w_m" aria-label="Measure"><option value="all">All measures</option><option value="ds">DLS (current)</option><option value="fc">DLS Forecast (run-rate)</option><option value="f5">DLS Forecast (trend N-5)</option><option value="k">STK</option><option value="kf">STK end of month</option><option value="to">T/O</option><option value="tof">T/O end of month</option><option value="dq">Diff Quota</option></select></div>
-        <div class="dx-f"><span>Rank by</span><select class="dash-select" data-param="w_rk" aria-label="Rank by"><option value="ds">DLS (current)</option><option value="fc">DLS Forecast (run-rate)</option><option value="f5">DLS Forecast (trend N-5)</option><option value="k">STK</option><option value="kf">STK end of month</option><option value="to">T/O</option><option value="tof">T/O end of month</option><option value="dq">Diff Quota</option></select></div>
+        <div class="dx-f"><span>Measure</span><select class="dash-select" data-param="w_m" aria-label="Measure"><option value="all">All measures</option><option value="ds">DLS (current)</option><option value="fc">DLS Forecast (run-rate)</option><option value="f5">DLS Forecast (trend N-5)</option><option value="k">STK</option><option value="qb">Quota balance</option><option value="kf">STK end of month</option><option value="to">T/O</option><option value="tof">T/O end of month</option><option value="dq">Diff Quota</option></select></div>
+        <div class="dx-f"><span>Rank by</span><select class="dash-select" data-param="w_rk" aria-label="Rank by"><option value="ds">DLS (current)</option><option value="fc">DLS Forecast (run-rate)</option><option value="f5">DLS Forecast (trend N-5)</option><option value="k">STK</option><option value="qb">Quota balance</option><option value="kf">STK end of month</option><option value="to">T/O</option><option value="tof">T/O end of month</option><option value="dq">Diff Quota</option></select></div>
         <div class="dx-f"><span>Order</span><select class="dash-select" data-param="w_ord" aria-label="Order"><option value="desc">High to low</option><option value="asc">Low to high</option></select></div>
       </div>
       <div class="dx-fgroup" data-title="Rows · Dealer">
@@ -445,7 +445,7 @@
     <div class="dx-hero" data-c="perf"><span class="dx-hico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div class="dx-htx"><h2 class="dx-ht">Sale performance</h2><p class="dx-hd">This month by dealer and model: DLS so far, the month's forecast, stock now and at month end, turnover, and how far the forecast is over or short of quota.</p></div><svg class="dx-hbg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
     <p class="dx-abbr dx-cmpnote"><span data-draw="p6-per" data-source="months">—</span>. Choose the view, measure, rows and columns in the filters.</p>
     <div class="dx-scroll t4wrap t5wrap t6wrap" data-draw="p6-table" data-source="months"></div>
-    <p class="dx-abbr"><b>DLS</b> month to date · <b>DLS Fcst</b> = DLS ÷ selling days × days in month · <b>Fcst N-5</b> = DLS of the 5 months before, accumulated ÷ 5 · <b>STK</b> on the stock date · <b>STK EOM</b> = STK + Quota balance − (DLS Fcst − DLS) · <b>T/O</b> = STK ÷ DLS Fcst · <b>T/O EOM</b> = STK EOM ÷ DLS Fcst (1.5 or more in red) · <b>Diff Quota</b> = DLS Fcst − Quota net: <span class="t6over">+ over quota (เกิน)</span>, <span class="t6short">− short (ขาด)</span>.</p>
+    <p class="dx-abbr"><b>DLS</b> month to date · <b>DLS Fcst</b> = DLS ÷ selling days × days in month · <b>Fcst N-5</b> = DLS of the 5 months before, accumulated ÷ 5 · <b>STK</b> on the stock date · <b>Quota bal.</b> = quota net not yet delivered · <b>STK EOM</b> = STK + Quota balance − (DLS Fcst − DLS) · <b>T/O</b> = STK ÷ DLS Fcst · <b>T/O EOM</b> = STK EOM ÷ DLS Fcst (1.5 or more in red) · <b>Diff Quota</b> = DLS Fcst − Quota net: <span class="t6over">+ over quota (เกิน)</span>, <span class="t6short">− short (ขาด)</span>.</p>
   </section>
   <!-- ================= MANAGEMENT (Admin) ================= -->
   <section id="management" class="dx-page" role="tabpanel" hidden></section>
@@ -456,7 +456,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=20261210p"></script>
-<script src="js/app.js?v=20261210p"></script>
+<script src="js/firebase-config.js?v=20261210q"></script>
+<script src="js/app.js?v=20261210q"></script>
 </body>
 </html>
