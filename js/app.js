@@ -157,27 +157,60 @@
   const RAW = {}, DATA = {}, ST = {};
   APP.hidden = {dealers: new Set(), models: new Set()};
   APP.gunzip = async (b64) => {
-    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const str = atob(b64), bin = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) bin[i] = str.charCodeAt(i);
     return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   };
+  // CSV to objects. Lines without quotes are split directly (nearly all of them); a quoted line is read character by character.
   APP.parseCSV = (text) => {
-    const rows = []; let row = [], cell = '', q = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
-      else if (ch === '"') q = true;
-      else if (ch === ',') { row.push(cell); cell = ''; }
-      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
-      else cell += ch;
+    const quoted = (line) => {
+      const out = []; let cell = '', q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (q) { if (ch === '"') { if (line[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === ',') { out.push(cell); cell = ''; }
+        else cell += ch;
+      }
+      out.push(cell);
+      return out;
+    };
+    const lines = text.split(/\r?\n/);
+    const head = lines[0].indexOf('"') < 0 ? lines[0].split(',') : quoted(lines[0]);
+    const n = head.length, rows = [];
+    for (let li = 1; li < lines.length; li++) {
+      let line = lines[li];
+      if (!line) continue;
+      // A quoted cell may hold a line break: join lines until the quotes close.
+      if (line.indexOf('"') >= 0) { while ((line.split('"').length - 1) % 2 && li + 1 < lines.length) line += '\n' + lines[++li]; }
+      const r = line.indexOf('"') < 0 ? line.split(',') : quoted(line);
+      if (r.length === 1 && r[0] === '') continue;
+      const o = {};
+      for (let j = 0; j < n; j++) { const v = r[j]; o[head[j]] = v === undefined || v === '' ? null : v; }
+      rows.push(o);
     }
-    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-    const head = rows.shift() || [];
-    return rows.filter((r) => r.length > 1 || r[0] !== '').map((r) => { const o = {}; head.forEach((h, j) => { const v = r[j]; o[h] = v === undefined || v === '' ? null : v; }); return o; });
+    return rows;
   };
+  // Each dataset is kept on the device with the stamp it was uploaded under (config/manifest):
+  // when the stamp has not changed, it opens from the device instead of being downloaded again.
+  const idb = (() => {
+    let dbp = null;
+    const open = () => (dbp = dbp || new Promise((res) => {
+      try { const rq = indexedDB.open('dls-cache', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('sets'); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); }
+    }));
+    const tx = async (mode, fn) => { const d = await open(); if (!d) return null; return new Promise((res) => { try { const t = d.transaction('sets', mode), st = t.objectStore('sets'), rq = fn(st); t.oncomplete = () => res(rq && rq.result); t.onerror = () => res(null); t.onabort = () => res(null); } catch (e) { res(null); } }); };
+    return {get: (k) => tx('readonly', (st) => st.get(k)), put: (k, v) => tx('readwrite', (st) => st.put(v, k))};
+  })();
+  let manifestP = null;
+  const manifest = () => (manifestP = manifestP || db.doc('config/manifest').get().then((d) => (d.exists ? d.data() : {})).catch(() => ({})));
   APP.fetchSet = async (id) => {
+    const stamp = (await manifest())[id];
+    if (stamp) { const c = await idb.get(id); if (c && c.stamp === stamp && c.gz) return APP.parseCSV(await APP.gunzip(c.gz)); }
     const s = await db.doc('data/' + id).get();
     if (!s.exists) throw new Error('No data for ' + id);
-    return APP.parseCSV(await APP.gunzip(s.data().gz));
+    const gz = s.data().gz;
+    if (stamp) idb.put(id, {stamp, gz});
+    return APP.parseCSV(await APP.gunzip(gz));
   };
   let hiddenSku = new Set();
   const transform = (id, rows) => {
@@ -197,8 +230,10 @@
     ST[id] = 'loading';
     (async () => {
       try {
-        if (id !== 'skus') { if (!skusReady) load('skus'); await skusReady; }
+        // Downloads run side by side; only the hidden-model filter waits for the model list.
+        if (id !== 'skus' && !skusReady) load('skus');
         RAW[id] = await APP.fetchSet(id);
+        if (id !== 'skus') await skusReady;
         if (id === 'skus') rebuildHidden();
         DATA[id] = transform(id, RAW[id]); ST[id] = 'ok';
       } catch (e) { console.error('data', id, e); ST[id] = 'error'; }
@@ -263,6 +298,8 @@
 
   // ---------- Start the dashboard once, for the signed-in user.
   let started = false;
+  // Scripts fetched side by side but run in the order given.
+  const addScripts = (list) => Promise.all(list.map((src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.DLS_VERSION || ''); s.async = false; s.onload = res; s.onerror = rej; document.body.append(s); })));
   const addScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.DLS_VERSION || ''); s.onload = res; s.onerror = rej; document.body.append(s); });
   async function startApp() {
     show('scr-app');
@@ -272,10 +309,10 @@
     if (!admin && /management|manual/.test(location.hash)) history.replaceState(null, '', '#sort-by-code');
     if (started) return;
     started = true;
-    try { const v = await db.doc('config/visibility').get(); if (v.exists) APP.applyVisibility(v.data()); } catch (e) { console.warn('visibility', e); }
+    // Everything at once: hidden dealers/models, the data and the page scripts load side by side.
+    const vis = db.doc('config/visibility').get().then((v) => { if (v.exists) APP.applyVisibility(v.data()); }).catch((e) => console.warn('visibility', e));
     BASE.forEach(load);
-    await addScript('js/dash/core.js'); await addScript('js/dash/p1.js'); await addScript('js/dash/p23.js'); await addScript('js/npmon.js');
-    if (admin) { await addScript('js/mgmt.js'); await addScript('js/manual.js'); }
+    await Promise.all([vis, addScripts(['js/dash/core.js', 'js/dash/p1.js', 'js/dash/p23.js', 'js/npmon.js', ...(admin ? ['js/mgmt.js', 'js/manual.js'] : [])])]);
     // The Management page has no filters or summary cards.
     const root = document.querySelector('.dx'), was = window.dx && dx.afterTab;
     if (window.dx) dx.afterTab = (id) => { if (was) was(id); root.classList.toggle('dx-on-management', id === 'management'); root.classList.toggle('dx-on-manual', id === 'manual'); root.classList.toggle('dx-on-npmon', id === 'np-monitor'); if (id === 'management' && window.MGMT) MGMT.open(); if (id === 'manual' && window.MANUAL) MANUAL.open(); };

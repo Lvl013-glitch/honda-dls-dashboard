@@ -20,19 +20,23 @@
   const P = (k) => dx.param(k);
 
   // ---------- Units: the chunks joined once, each with its age group.
-  let U = null, asof = null, meta = null;
+  let U = null, asof = null, meta = null, missing = false;
+  const MISSING = 'No unit list in the system yet. An Admin uploads it in System Management → Data update (the last part of the data package).';
   const units = () => {
     if (U) return U;
     const m = dash.data('npu_meta');
+    if (m.status === 'error') { missing = true; return null; }
     if (m.status !== 'ok' || !m.data.length) return null;
     meta = m.data[0];
     const n = Number(meta.chunks) || 0, parts = [];
-    for (let i = 1; i <= n; i++) { const c = dash.data('npu_' + i); if (c.status !== 'ok') return null; parts.push(c.data); }
+    for (let i = 1; i <= n; i++) { const c = dash.data('npu_' + i); if (c.status === 'error') { missing = true; return null; } if (c.status !== 'ok') return null; parts.push(c.data); }
     asof = new Date(meta.asof_iso + 'T00:00:00');
-    const out = [];
+    const out = [], dayT = new Map();
     for (const rows of parts) for (const r of rows) {
-      const d = r.d || '', dt = new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8));
-      const age = Math.max(0, Math.round((asof - dt) / 864e5));
+      const d = r.d || '';
+      let t = dayT.get(d);
+      if (t === undefined) { t = Math.max(0, Math.round((asof - new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8))) / 864e5)); dayT.set(d, t); }
+      const age = t;
       out.push({code: r.code, d, y: d.slice(0, 4), ym: d.slice(0, 4) + '-' + d.slice(4, 6), age, ag: AGES.find((a) => age <= a.max).k, mcat: r.mcat || '—', pos: r.pos || '—', ser: r.series || '—', vin: r.vin});
     }
     U = out;
@@ -79,11 +83,11 @@
   // ---------- Heading and age chips (a filter too).
   dash.draw('nm-sub', (el) => {
     const v = view();
-    el.textContent = v ? 'W/O NP · ' + int(v.rows.length) + ' units · ' + v.dset.size + ' dealers · as of ' + (meta.asof || '') : 'Loading units…';
+    el.textContent = v ? 'W/O NP · ' + int(v.rows.length) + ' units · ' + v.dset.size + ' dealers · as of ' + (meta.asof || '') : missing ? 'W/O NP · unit list not uploaded yet' : 'Loading units…';
   });
   dash.draw('nm-ages', (el) => {
     const v = view();
-    if (!v) { el.innerHTML = '<span class="nm-load">Loading…</span>'; return; }
+    if (!v) { el.innerHTML = '<span class="nm-load">' + (missing ? '' : 'Loading…') + '</span>'; return; }
     const on = dx.pick(P('n_age'));
     const tot = v.base.length || 1;
     el.innerHTML = AGES.map((a) => '<button type="button" class="nm-age' + (on && on.has(a.k) ? ' on' : '') + (on && !on.has(a.k) ? ' off' : '') + '" data-age="' + a.k + '" style="--ac:' + a.c + '">' +
@@ -100,7 +104,7 @@
     const v = view();
     document.querySelectorAll('#np-monitor [data-depth]').forEach((b) => b.classList.toggle('on', b.dataset.depth === P('n_depth')));
     document.querySelectorAll('#np-monitor [data-grp]').forEach((b) => b.classList.toggle('on', b.dataset.grp === P('n_grp')));
-    if (!v) { el.innerHTML = '<p class="nm-msg">Loading units…</p>'; return; }
+    if (!v) { el.innerHTML = '<p class="nm-msg' + (missing ? ' nm-miss' : '') + '">' + (missing ? MISSING : 'Loading units…') + '</p>'; return; }
     const depth = Number(P('n_depth')) || 3, sel = P('n_sel') || '', open = openSet(v);
     const k = JSON.stringify([cache.key, depth, sel, [...open]]);
     if (el.dataset.k === k && el.firstChild) return;
@@ -238,7 +242,7 @@
     ctx.fillStyle = '#0f172a'; ctx.font = F(34, 700); ctx.fillText('W/O NP · Unit list', M, M + 40);
     ctx.font = F(17); ctx.fillStyle = '#64748b';
     ctx.textAlign = 'right'; ctx.fillText('As of ' + ((meta && meta.asof) || ''), W - M, M + 40); ctx.textAlign = 'left';
-    if (!s) { ctx.fillText('Loading…', M, M + 90); return; }
+    if (!s) { ctx.fillText(missing ? 'No unit list uploaded yet.' : 'Loading…', M, M + 90); return; }
     const desc = describe(s).join('  ·  ');
     ctx.font = F(19, 600); ctx.fillStyle = '#334155';
     let line1 = desc; while (ctx.measureText(line1).width > W - 2 * M && line1.length > 4) line1 = line1.slice(0, -2);
@@ -337,7 +341,7 @@
   dash.draw('nm-a4', (el) => {
     fitA4();
     const cv = el.querySelector('canvas');
-    const k = JSON.stringify([cache.key, P('n_sel'), P('n_grp'), !!U]);
+    const k = JSON.stringify([cache.key, P('n_sel'), P('n_grp'), !!U, missing]);
     if (cv.dataset.k === k) return;
     cv.dataset.k = k;
     draw(cv, 1);
@@ -375,5 +379,7 @@
     const now = Date.now();
     if (last && last.td === td && now - last.t < 450) { last = null; go(td); } else last = {td, t: now};
   });
+  // Fetch the unit list quietly a little after the dashboard opens, so the page is ready when it is opened.
+  setTimeout(() => { try { units(); } catch (e) { /* not ready */ } }, 6000);
   window.NPMON = {open() {}};
 })();

@@ -90,3 +90,4 @@
 .dx-tab[data-c="npm"]{--tc:#0f172a}
 .nm-acard .nm-chead{flex-wrap:wrap;row-gap:6px}
 .nm-acard .nm-seg button{padding:4px 8px}
+.nm-msg.nm-miss{color:#b45309;font-weight:600}

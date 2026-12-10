@@ -299,6 +299,9 @@
           await db.doc('data/' + names[i]).set({gz: pkg.files[names[i]], at: TS(), by: APP.profile.user, version: pkg.version || ''});
           bar.value = Math.round(((i + 1) / names.length) * 100);
         }
+        // Stamps that tell each device its copy of a dataset is out of date.
+        const stamp = (pkg.version || '') + '|' + (pkg.builtAt || '') + '|' + Date.now();
+        await db.doc('config/manifest').set(Object.fromEntries(names.map((n) => [n, stamp])), {merge: true});
         if (full) {
           await db.doc('config/meta').set({version: pkg.version || '', builtAt: pkg.builtAt || '', uploadedAt: TS(), by: APP.profile.user});
           await db.collection('changes').add({type: 'data', summary: sum, by: APP.profile.user, at: TS()});
