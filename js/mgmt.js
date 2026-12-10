@@ -290,7 +290,7 @@
         const total = (rows, k) => rows.reduce((t, r) => t + (Number(r[k]) || 0), 0);
         sum.totals = {DLS: {old: total(old.dealers, 's0'), new: total(nw.dealers, 's0')}, STK: {old: total(old.dealers, 'k0'), new: total(nw.dealers, 'k0')}, THS: {old: total(old.dealers, 'th0'), new: total(nw.dealers, 'th0')}, 'W/O NP': {old: total(old.dealers, 'wnp'), new: total(nw.dealers, 'wnp')}};
         const a0 = (old.asof || [])[0] || {}, a1 = (nw.asof || [])[0] || {};
-        sum.asofOld = a0.cube_asof; sum.asofNew = a1.cube_asof; sum.monthOld = a0.m0; sum.monthNew = a1.m0;
+        sum.asofOld = a0.cube_asof; sum.asofNew = a1.cube_asof || a0.cube_asof; sum.monthOld = a0.m0; sum.monthNew = a1.m0 || a0.m0;
       }
       bar.hidden = false; bar.value = 0;
       try {
@@ -304,7 +304,8 @@
         await db.doc('config/manifest').set(Object.fromEntries(names.map((n) => [n, stamp])), {merge: true});
         if (full) {
           await db.doc('config/meta').set({version: pkg.version || '', builtAt: pkg.builtAt || '', uploadedAt: TS(), by: APP.profile.user});
-          await db.collection('changes').add({type: 'data', summary: sum, by: APP.profile.user, at: TS()});
+          // A part without every dataset leaves some fields empty: Firestore refuses undefined, so they are dropped.
+          await db.collection('changes').add({type: 'data', summary: JSON.parse(JSON.stringify(sum)), by: APP.profile.user, at: TS()});
           if (MGMT.reloadSummary) MGMT.reloadSummary();
         }
         const last = !(pkg.parts > 1) || pkg.part === pkg.parts;
