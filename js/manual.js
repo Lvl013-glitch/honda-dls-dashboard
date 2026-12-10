@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const IMG = 'manual/';
-  const V = '?v=20261210m';
+  const V = '?v=20261211b';
   // Chapters: colour and icon match the tab colours of the app.
   const CH = {
     start: {n: 'เริ่มต้น', c: '#c8102e', i: '🚀'},
@@ -161,7 +161,7 @@
   function slide(x, i) {
     const ch = CH[x.ch];
     if (x.cover) {
-      return `<div class="mn-cover"><div class="mn-clogo">📘</div><div class="mn-ctitle">คู่มือการใช้งาน</div><div class="mn-csub">Dealer Sales &amp; Stock</div>
+      return `<div class="mn-cover"><div class="mn-clogo">📘</div><div class="mn-ctitle">User manual</div><div class="mn-csub">Dealer Sales &amp; Stock</div>
         <div class="mn-cgrid">${Object.keys(CH).filter((k) => k !== 'start').map((k) => `<button type="button" class="mn-ccard" data-ch="${k}" style="--c:${CH[k].c}"><span class="mn-cico">${CH[k].i}</span><span>${CH[k].n}</span></button>`).join('')}</div>
         <div class="mn-chint">⬅️ ➡️ ปัดหรือกดลูกศรเพื่อเปลี่ยนหน้า</div></div>`;
     }
