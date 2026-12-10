@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css?v=20261210s">
-<link rel="stylesheet" href="css/style.css?v=20261210s">
-<link rel="stylesheet" href="css/app.css?v=20261210s">
-<link rel="stylesheet" href="css/manual.css?v=20261210s">
+<link rel="stylesheet" href="css/shell.css?v=20261210p">
+<link rel="stylesheet" href="css/style.css?v=20261210p">
+<link rel="stylesheet" href="css/app.css?v=20261210p">
+<link rel="stylesheet" href="css/manual.css?v=20261210p">
 </head>
 <body>
 <!-- Firebase is not set up yet -->
@@ -107,12 +107,14 @@
         <button type="button" class="dx-tab" role="tab" data-tab="compare" data-c="cmp" aria-selected="false"><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V10M12 20V4M17 20v-7"/><path d="M3 20h18"/></svg><span>Compare</span></button>
         <button type="button" class="dx-tab ap-admin" role="tab" data-tab="management" data-c="mgmt" aria-selected="false" hidden><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>System Management</span></button>
         <button type="button" class="dx-tab ap-admin" role="tab" data-tab="manual" data-c="man" aria-selected="false" hidden><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>คู่มือ</span></button>
+        <button type="button" class="dx-tab" role="tab" data-tab="sale-perf" data-c="perf" aria-selected="false"><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Sale performance</span></button>
       </nav>
       <button type="button" class="dx-back" id="btn-back" hidden>← Back to Summary</button>
       <button type="button" class="dx-btn dx-clr" data-for="sort-by-code" data-reset="ym,blk,tr,prov,mcat,pos,ser,mname,mcode,mtype,color">Clear filters</button>
       <button type="button" class="dx-btn dx-clr" data-for="stock-detail" hidden data-reset="ym,d_blk,d_tr,d_code,d_mcat,d_pos">Clear filters</button>
       <button type="button" class="dx-btn dx-clr" data-for="camp-2www" hidden data-reset="c_blk,c_tr,c_prov,c_mcat,c_pos,c_status,c_sort">Clear filters</button>
       <button type="button" class="dx-btn dx-clr" data-for="compare" hidden data-reset="v_mode,v_from,v_to,v_level,v_col,v_view,v_blk,v_tr,v_prov,v_code,v_mcat,v_pos,v_ser,v_mname,v_mct,v_color">Clear filters</button>
+      <button type="button" class="dx-btn dx-clr" data-for="sale-perf" hidden data-reset="w_view,w_col,w_det,w_m,w_rk,w_ord,w_blk,w_tr,w_prov,w_code,w_ab,w_ser,w_mname,w_mct">Clear filters</button>
       <button type="button" class="dx-btn dx-clr" data-for="type-color" hidden data-reset="t_mode,t_from,t_to,t_level,t_blk,t_tr,t_prov,t_code,t_ser,t_mname">Clear filters</button>
       <button type="button" class="dx-ftog" id="btn-ftog" aria-expanded="true" aria-controls="dx-fbody">Filters</button>
     </div>
@@ -187,6 +189,28 @@
         <div class="dx-f"><span>Model name</span><div class="dx-ms" data-draw="f4-mname" data-source="skus" aria-label="Model name" role="group"></div></div>
       </div>
       </div>
+      <div class="dx-fset" data-for="sale-perf" hidden>
+      <div class="dx-fgroup" data-title="View">
+        <div class="dx-f"><span>View</span><select class="dash-select" data-param="w_view" aria-label="View"><option value="summary">Summary</option><option value="rank">Ranking</option></select></div>
+        <div class="dx-f"><span>Measure</span><select class="dash-select" data-param="w_m" aria-label="Measure"><option value="all">All measures</option><option value="ds">DLS (current)</option><option value="fc">DLS Forecast (run-rate)</option><option value="f5">DLS Forecast (trend N-5)</option><option value="k">STK</option><option value="kf">STK end of month</option><option value="to">T/O</option><option value="tof">T/O end of month</option><option value="dq">Diff Quota</option></select></div>
+        <div class="dx-f"><span>Rank by</span><select class="dash-select" data-param="w_rk" aria-label="Rank by"><option value="ds">DLS (current)</option><option value="fc">DLS Forecast (run-rate)</option><option value="f5">DLS Forecast (trend N-5)</option><option value="k">STK</option><option value="kf">STK end of month</option><option value="to">T/O</option><option value="tof">T/O end of month</option><option value="dq">Diff Quota</option></select></div>
+        <div class="dx-f"><span>Order</span><select class="dash-select" data-param="w_ord" aria-label="Order"><option value="desc">High to low</option><option value="asc">Low to high</option></select></div>
+      </div>
+      <div class="dx-fgroup" data-title="Rows · Dealer">
+        <div class="dx-f"><span>Block</span><div class="dx-ms" data-draw="f6-blk" data-source="dealers" aria-label="Dealer block" role="group"></div></div>
+        <div class="dx-f"><span>TR</span><div class="dx-ms" data-draw="f6-tr" data-source="dealers" aria-label="Dealer TR" role="group"></div></div>
+        <div class="dx-f"><span>Province</span><div class="dx-ms" data-draw="f6-province" data-source="dealers" aria-label="Dealer province" role="group"></div></div>
+        <div class="dx-f"><span>Dealer</span><div class="dx-ms" data-draw="f6-code" data-source="dealers" aria-label="Dealer" role="group"></div></div>
+        <div class="dx-f"><span>A/B</span><div class="dx-ms" data-draw="f6-grade" data-source="dealers" aria-label="Dealer A/B" role="group"></div></div>
+      </div>
+      <div class="dx-fgroup" data-title="Columns · Model">
+        <div class="dx-f"><span>Columns by</span><select class="dash-select" data-param="w_col" aria-label="Columns by"><option value="total">Total</option><option value="series">Series</option><option value="mname">Model name</option><option value="mct">Model Code &amp; Type</option><option value="color">Color code</option></select></div>
+        <div class="dx-f"><span>Show</span><div class="dx-seg dx-seg4" role="group" aria-label="Show totals or detail"><button type="button" class="dx-segb" data-param="w_det" data-val="total" aria-pressed="true">Total</button><button type="button" class="dx-segb" data-param="w_det" data-val="detail" aria-pressed="false">Detail</button></div></div>
+        <div class="dx-f"><span>Series</span><div class="dx-ms" data-draw="f6-series" data-source="skus" aria-label="Series" role="group"></div></div>
+        <div class="dx-f"><span>Model name</span><div class="dx-ms" data-draw="f6-model_name" data-source="skus" aria-label="Model name" role="group"></div></div>
+        <div class="dx-f"><span>Model Code &amp; Type</span><div class="dx-ms" data-draw="f6-ct" data-source="skus" aria-label="Model code and type" role="group"></div></div>
+      </div>
+      </div>
       <div class="dx-fset" data-for="compare" hidden>
       <div class="dx-fgroup" data-title="Compare">
         <div class="dx-f"><span>Compare</span><select class="dash-select" data-param="v_a" aria-label="Measure to compare"><option value="ds">DLS</option><option value="th">THS</option><option value="qn">Quota net</option><option value="np">NP</option></select></div>
@@ -242,6 +266,14 @@
       <div class="dx-kpi"><p class="dx-kl">THS</p><p class="dx-kv dash-skeleton" data-draw="k4-th" data-source="months">—</p><p class="dx-ks" data-draw="k4-per" data-source="months">—</p></div>
       <div class="dx-kpi"><p class="dx-kl">Quota net</p><p class="dx-kv dash-skeleton" data-draw="k4-qn" data-source="months">—</p><p class="dx-ks" data-draw="k4-per" data-source="months">—</p></div>
       <div class="dx-kpi"><p class="dx-kl">STK</p><p class="dx-kv dash-skeleton" data-draw="k4-k" data-source="months">—</p><p class="dx-ks" data-draw="k4-stkper" data-source="months">—</p></div>
+    </div>
+    <div class="dx-kpis" data-for="sale-perf" hidden>
+      <div class="dx-kpi"><p class="dx-kl">DLS, month to date</p><p class="dx-kv dash-skeleton" data-draw="k6-ds" data-source="months">—</p><p class="dx-ks" data-draw="k6-per" data-source="months">—</p></div>
+      <div class="dx-kpi"><p class="dx-kl">DLS Forecast (run-rate)</p><p class="dx-kv dash-skeleton" data-draw="k6-fc" data-source="months">—</p><p class="dx-ks" data-draw="k6-f5" data-source="months">—</p></div>
+      <div class="dx-kpi"><p class="dx-kl">STK</p><p class="dx-kv dash-skeleton" data-draw="k6-k" data-source="months">—</p><p class="dx-ks" data-draw="k6-kf" data-source="months">—</p></div>
+      <div class="dx-kpi"><p class="dx-kl">T/O</p><p class="dx-kv dash-skeleton" data-draw="k6-to" data-source="months">—</p><p class="dx-ks" data-draw="k6-tof" data-source="months">—</p></div>
+      <div class="dx-kpi t6kover"><p class="dx-kl">Over quota (เกิน)</p><p class="dx-kv dash-skeleton" data-draw="k6-over" data-source="months">—</p><p class="dx-ks" data-draw="k6-qn" data-source="months">—</p></div>
+      <div class="dx-kpi t6kshort"><p class="dx-kl">Short of quota (ขาด)</p><p class="dx-kv dash-skeleton" data-draw="k6-short" data-source="months">—</p><p class="dx-ks">Forecast below quota, dealer by dealer</p></div>
     </div>
     <div class="dx-kpis" data-for="compare" hidden>
       <div class="dx-kpi"><p class="dx-kl" data-draw="k5-al" data-source="months">—</p><p class="dx-kv dash-skeleton" data-draw="k5-a" data-source="months">—</p><p class="dx-ks" data-draw="k5-per" data-source="months">—</p></div>
@@ -407,6 +439,14 @@
     <div class="dx-scroll t4wrap t5wrap" data-draw="p5-table" data-source="months"></div>
     <p class="dx-abbr">Each column: the first measure, the second, and the first as a % of the second. Ranking orders the rows by that %, highest first. DLS = Dealer Sale · THS = TH Sales · NP = No Plate (number plates registered in the month)</p>
   </section>
+
+  <!-- ================= PAGE 6 ================= -->
+  <section id="sale-perf" class="dx-page" role="tabpanel" hidden>
+    <div class="dx-hero" data-c="perf"><span class="dx-hico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div class="dx-htx"><h2 class="dx-ht">Sale performance</h2><p class="dx-hd">This month by dealer and model: DLS so far, the month's forecast, stock now and at month end, turnover, and how far the forecast is over or short of quota.</p></div><svg class="dx-hbg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+    <p class="dx-abbr dx-cmpnote"><span data-draw="p6-per" data-source="months">—</span>. Choose the view, measure, rows and columns in the filters.</p>
+    <div class="dx-scroll t4wrap t5wrap t6wrap" data-draw="p6-table" data-source="months"></div>
+    <p class="dx-abbr"><b>DLS</b> month to date · <b>DLS Fcst</b> = DLS ÷ selling days × days in month · <b>Fcst N-5</b> = DLS of the 5 months before, accumulated ÷ 5 · <b>STK</b> on the stock date · <b>STK EOM</b> = STK + Quota balance − (DLS Fcst − DLS) · <b>T/O</b> = STK ÷ DLS Fcst · <b>T/O EOM</b> = STK EOM ÷ DLS Fcst (1.5 or more in red) · <b>Diff Quota</b> = DLS Fcst − Quota net: <span class="t6over">+ over quota (เกิน)</span>, <span class="t6short">− short (ขาด)</span>.</p>
+  </section>
   <!-- ================= MANAGEMENT (Admin) ================= -->
   <section id="management" class="dx-page" role="tabpanel" hidden></section>
   <section id="manual" class="dx-page" role="tabpanel" hidden></section>
@@ -416,7 +456,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=20261210s"></script>
-<script src="js/app.js?v=20261210s"></script>
+<script src="js/firebase-config.js?v=20261210p"></script>
+<script src="js/app.js?v=20261210p"></script>
 </body>
 </html>

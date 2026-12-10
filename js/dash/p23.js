@@ -595,4 +595,214 @@ MF5.forEach(([k, c], i) => dx.multi('f5-' + c, k, ['skus', 'period'], 'ALL', (p)
   sel.onchange = () => dash.setParams({['v_' + which]: sel.value, v_mode: 'acc'});
 }));
 
+// ================= PAGE 6: Sale performance =================
+// The latest month by dealer and model: DLS so far, two sales forecasts for the month, stock now and at month end,
+// turnover now and at month end, and the forecast against quota net (over or short).
+Object.assign(dx.defaults, {w_view: 'summary', w_col: 'total', w_det: 'total', w_m: 'all', w_rk: 'fc', w_ord: 'desc'});
+const M6 = [
+  ['ds', 'DLS', 'Current DLS, month to date'],
+  ['fc', 'DLS Fcst', 'Forecast this month at the run-rate: DLS so far ÷ selling days × days in month'],
+  ['f5', 'Fcst N-5', 'Forecast from the sales trend: DLS of the 5 months before, accumulated ÷ 5'],
+  ['k', 'STK', 'Stock on the stock date'],
+  ['kf', 'STK EOM', 'Forecast stock at month end: stock + quota balance − DLS still to come (DLS Fcst − DLS)'],
+  ['to', 'T/O', 'Turnover now: stock ÷ DLS Fcst'],
+  ['tof', 'T/O EOM', 'Turnover at month end: STK EOM ÷ DLS Fcst'],
+  ['dq', 'Diff Quota', 'DLS Fcst − Quota net: + over quota (เกิน), − short of quota (ขาด)'],
+];
+const M6L = Object.fromEntries(M6.map(([k, s]) => [k, s]));
+const DF6 = [['w_blk', 'blk'], ['w_tr', 'tr'], ['w_prov', 'province'], ['w_code', 'code'], ['w_ab', 'grade']];
+const MF6 = [['w_ser', 'series'], ['w_mname', 'model_name'], ['w_mct', 'ct']];
+const COL6 = {total: ['_all'], series: ['series', 'model_name', 'ct', 'color'], mname: ['model_name', 'ct', 'color'], mct: ['ct', 'color'], color: ['color']};
+// The latest month and the five before it.
+const months6 = () => {
+  const all = (dash.data('months').data || []).slice().sort((a, b) => Number(a.ord) - Number(b.ord));
+  const i = all.findIndex((m) => Number(m.latest) === 1 || m.latest === true || m.latest === '1');
+  const at = i >= 0 ? i : all.length - 1;
+  if (at < 0) return null;
+  const cur = all[at];
+  const days = Number(cur.days) || 30, sd = Number(cur.sales_day) || days;
+  return {cur: cur.ym, prev: all.slice(Math.max(0, at - 5), at).map((m) => m.ym), days, sd, stockDay: cur.stock_day};
+};
+// Derived figures from summed base figures: ds, h5 (5-month DLS), k, qn, qb.
+const fig6 = (b, per) => {
+  const fc = per.sd > 0 && per.sd < per.days ? (b.ds / per.sd) * per.days : b.ds;
+  const f5 = b.h5 / 5;
+  const kf = b.k + b.qb - Math.max(0, fc - b.ds);
+  return {ds: b.ds, fc, f5, k: b.k, kf, to: fc > 0 ? b.k / fc : 0, tof: fc > 0 ? kf / fc : 0, dq: fc - b.qn, qn: b.qn};
+};
+const zero6 = () => ({ds: 0, h5: 0, k: 0, qn: 0, qb: 0});
+const add6 = (into, x) => { into.ds += x.ds; into.h5 += x.h5; into.k += x.k; into.qn += x.qn; into.qb += x.qb; return into; };
+let agg6 = {key: null, val: null};
+const data6 = () => {
+  if (!dx.ok('months', 'dealers', 'skus')) return {wait: 'Loading…'};
+  const per = months6();
+  if (!per) return {wait: '—'};
+  const ids = [per.cur, ...per.prev];
+  const got = ids.map((ym) => dash.data(dx.monthId(ym)));
+  if (got.some((g) => g.status === 'error')) return {wait: 'Some months did not load. Tap Refresh and try again.'};
+  const n = got.filter((g) => g.status === 'ok').length;
+  if (n < got.length) return {wait: 'Loading ' + n + ' of ' + got.length + ' months…'};
+  const p = dash.params(), lv = COL6[dx.param('w_col')] || COL6.total, colBy = dx.param('w_det') === 'detail' ? lv : lv.slice(0, 1);
+  const key = JSON.stringify([ids, dx.param('w_col'), dx.param('w_det'), ...DF6.map(([k]) => p[k]), ...MF6.map(([k]) => p[k]), d4().length, s4().length]);
+  if (agg6.key === key) return agg6.val;
+  const dealers = pick4(d4(), p, DF6);
+  const dset = new Set(dealers.map((d) => d.code));
+  const col = new Map(), meta = new Map();
+  for (const s of pick4(withCT(s4()), p, MF6)) { const path = colBy.map((c) => s[c] || '—'); const ck = path.join('\u0001'); col.set(s.sku, ck); meta.set(ck, path); }
+  const acc = new Map(), cols = new Map();
+  got.forEach((g, gi) => {
+    for (const row of g.data) {
+      if (!dset.has(row.code)) continue;
+      const ck = col.get(row.sku);
+      if (ck === undefined) continue;
+      const x = gi === 0 ? {ds: Number(row.ds) || 0, h5: 0, k: Number(row.k) || 0, qn: Number(row.qn) || 0, qb: Number(row.qb) || 0} : {ds: 0, h5: Number(row.ds) || 0, k: 0, qn: 0, qb: 0};
+      if (!x.ds && !x.h5 && !x.k && !x.qn && !x.qb) continue;
+      let m = acc.get(row.code);
+      if (!m) acc.set(row.code, (m = new Map()));
+      add6(m.get(ck) || (m.set(ck, zero6()), m.get(ck)), x);
+      if (!cols.has(ck)) cols.set(ck, {key: ck, path: meta.get(ck), b: zero6()});
+      add6(cols.get(ck).b, x);
+    }
+  });
+  const cmp = (a, b) => { for (let i = 0; i < a.path.length; i++) { const r = String(a.path[i]).localeCompare(String(b.path[i]), 'en', {numeric: true}); if (r) return r; } return 0; };
+  const colList = [...cols.values()].sort(cmp);
+  // Over and short: summed dealer by dealer, so one dealer's surplus does not hide another's shortfall.
+  let over = 0, short = 0;
+  const tot = zero6();
+  for (const d of dealers) {
+    const m = acc.get(d.code); if (!m) continue;
+    const b = zero6(); m.forEach((x) => add6(b, x)); add6(tot, b);
+    const q = fig6(b, per).dq; if (q > 0) over += q; else short += q;
+  }
+  agg6 = {key, val: {per, dealers, acc, cols: colList, tot: fig6(tot, per), over, short}};
+  return agg6.val;
+};
+const fmt6 = (f, v) => {
+  if (v == null || !Number.isFinite(v)) return '';
+  if (f === 'to' || f === 'tof') return v < 0 ? '0.0' : v ? v.toFixed(1) : '';
+  const r = Math.round(v);
+  if (f === 'dq') return r > 0 ? '+' + dx.fmt.int(r) : r < 0 ? '−' + dx.fmt.int(-r) : '0';
+  return r ? dx.fmt.int(r) : '';
+};
+// Diff quota in green (over) or red (short); turnover of 1.5 months or more in red; stock running out by month end in red.
+const cls6 = (f, v) => (f === 'dq' ? (Math.round(v) > 0 ? ' t6over' : Math.round(v) < 0 ? ' t6short' : '') : (f === 'tof' || f === 'to') && v >= 1.5 ? ' t6hi' : (f === 'kf' || f === 'tof') && v < 0 ? ' t6neg' : '');
+const MAXC6 = 460;
+let built6 = null;
+dash.draw('p6-table', (el) => {
+  const d = data6();
+  const view = dx.param('w_view'), mSel = dx.param('w_m'), rkBy = dx.param('w_rk'), ord = dx.param('w_ord');
+  const key = d.wait ? 'w:' + d.wait : [agg6.key, view, mSel, rkBy, ord].join('#');
+  if (built6 === key && el.firstChild) return;
+  built6 = key;
+  if (d.wait) { el.innerHTML = '<p class="t4msg">' + esc4(d.wait) + '</p>'; return; }
+  const ms = mSel === 'all' ? M6.map(([k]) => k) : [mSel];
+  const nm = ms.length;
+  const cols = d.cols;
+  if (!cols.length) { el.innerHTML = '<p class="t4msg">No sales or stock for these filters.</p>'; return; }
+  const byTotal = dx.param('w_col') === 'total';
+  const L = cols[0].path.length;
+  const same = (x, y, j) => { for (let k = 0; k <= j; k++) if (x.path[k] !== y.path[k]) return false; return true; };
+  const items = [];
+  if (!byTotal) cols.forEach((c, i) => {
+    items.push({c, idx: i});
+    const nx = cols[i + 1];
+    for (let j = L - 2; j >= 0; j--) {
+      if (nx && same(nx, c, j)) continue;
+      const members = [];
+      for (let k = i; k >= 0 && same(cols[k], c, j); k--) members.push(k);
+      items.push({c, sub: true, lv: j, members});
+    }
+  });
+  if ((items.length + 1) * nm > MAXC6) { el.innerHTML = '<p class="t4msg">' + (items.length + 1) * nm + ' columns: too many to show. Show one measure, pick fewer models, or show Total instead of Detail.</p>'; return; }
+  const rank = view === 'rank';
+  const LBL = [['blk', 'BLK'], ['tr', 'TR'], ['code', 'Code'], ['name', 'Dealer'], ['province', 'Prov.'], ['grade', 'A/B']];
+  const tip = Object.fromEntries(M6.map(([k, , t]) => [k, t]));
+  const heads = (sub) => ms.map((f) => '<th class="t6m t6' + f + (sub ? ' t4sub' : '') + '" title="' + esc4(tip[f]) + '">' + esc4(M6L[f]) + '</th>').join('');
+  const HL = byTotal ? 0 : L;
+  const totTop = byTotal ? '' : '<th colspan="' + nm + '" rowspan="' + L + '" class="t4tot">Total</th>';
+  let h = '<table class="dx-table t4 t5 t6 t5L' + HL + '"><thead>';
+  for (let r = 0; r < HL; r++) {
+    h += '<tr class="t5r' + r + (r === 0 ? ' t4h1' : '') + '">';
+    if (r === 0) h += (rank ? '<th rowspan="' + (L + 1) + '" class="dx-l t4l t4l0">Rank</th>' : '') + LBL.map(([, l], i) => '<th rowspan="' + (L + 1) + '" class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('') + (rank ? totTop : '');
+    let run = null;
+    const flush = () => { if (run) { h += '<th colspan="' + run.n * nm + '" class="t4g t5lv' + r + '">' + esc4(run.label) + '</th>'; run = null; } };
+    items.forEach((it) => {
+      if (it.sub && it.lv < r) {
+        flush();
+        if (r === it.lv + 1) h += '<th colspan="' + nm + '" rowspan="' + (L - 1 - it.lv) + '" class="t4sub t5s' + it.lv + '">Total</th>';
+        return;
+      }
+      const k = it.c.path.slice(0, r + 1).join('\u0001');
+      if (run && run.k === k) run.n++; else { flush(); run = {k, n: 1, label: it.c.path[r]}; }
+    });
+    flush();
+    if (r === 0 && !rank) h += totTop;
+    h += '</tr>';
+  }
+  const labHead = HL ? '' : (rank ? '<th class="dx-l t4l t4l0">Rank</th>' : '') + LBL.map(([, l], i) => '<th class="dx-l t4l t4l' + (i + (rank ? 1 : 0)) + '">' + l + '</th>').join('');
+  h += '<tr class="t4h3">' + labHead + (rank ? heads(true) : '') + items.map((it) => heads(it.sub)).join('') + (rank ? '' : heads(true)) + '</tr></thead><tbody>';
+  const sums = (codes) => {
+    const v = cols.map(() => zero6()), t = zero6();
+    codes.forEach((code) => { const m = d.acc.get(code); if (!m) return; cols.forEach((c, i) => { const x = m.get(c.key); if (x) { add6(v[i], x); add6(t, x); } }); });
+    return {v, t};
+  };
+  const cells = (b, sub) => { const f = fig6(b, d.per); return ms.map((k) => '<td class="t6m' + sub + cls6(k, f[k]) + '">' + fmt6(k, f[k]) + '</td>').join(''); };
+  const line = (labels, s, cls, rk) => {
+    if (!s.t.ds && !s.t.h5 && !s.t.k && !s.t.qn && !s.t.qb) return '';
+    const tot = cells(s.t, ' t4sub');
+    const body = items.map((it) => {
+      if (!it.sub) return cells(s.v[it.idx], '');
+      const b = zero6(); it.members.forEach((j) => add6(b, s.v[j]));
+      return cells(b, ' t4sub t5s' + it.lv);
+    }).join('');
+    return '<tr class="' + cls + '">' + (rank ? '<td class="t4l t4l0 t5rk">' + (rk || '') + '</td>' : '') +
+      labels.map((l, i) => '<td class="dx-t t4l t4l' + (i + (rank ? 1 : 0)) + '">' + esc4(l) + '</td>').join('') +
+      (rank ? tot : '') + body + (rank ? '' : tot) + '</tr>';
+  };
+  const units = d.dealers.map((x) => ({labels: [x.blk, x.tr, x.code, x.name, x.province, x.grade], codes: [x.code], blk: x.blk, tr: x.tr}));
+  units.forEach((u) => { u.s = sums(u.codes); });
+  let body = '';
+  const blks = [...new Set(d.dealers.map((x) => x.blk))];
+  if (rank) {
+    const live = units.filter((u) => u.s.t.ds || u.s.t.h5 || u.s.t.k || u.s.t.qn);
+    const val = (u) => fig6(u.s.t, d.per)[rkBy] || 0;
+    live.sort((x, y) => (ord === 'asc' ? val(x) - val(y) : val(y) - val(x)));
+    live.forEach((u, i) => { body += line(u.labels, u.s, i < 10 ? 't5top' : '', i + 1); });
+  } else {
+    for (const blk of blks) {
+      const inB = units.filter((u) => u.blk === blk);
+      const trs = [...new Set(inB.map((u) => u.tr))];
+      for (const tr of trs) {
+        const inT = inB.filter((u) => u.tr === tr);
+        inT.forEach((u) => { body += line(u.labels, u.s, ''); });
+        if (inT.length > 1) body += line([blk, 'TR ' + tr + ' total', '', '', '', ''], sums(inT.flatMap((u) => u.codes)), 'dx-sub');
+      }
+      if (trs.length > 1) body += line(['BLK ' + blk + ' total', '', '', '', '', ''], sums(inB.flatMap((u) => u.codes)), 'dx-tot');
+    }
+  }
+  body += line(['Total', '', '', '', '', ''], sums(d.dealers.map((x) => x.code)), 'dx-tot t4grand', '');
+  el.innerHTML = h + body + '</tbody></table>';
+  el.querySelectorAll('thead tr').forEach((tr) => { const t = tr.offsetTop + 'px'; tr.querySelectorAll('th').forEach((th) => { if (th.parentNode === tr) th.style.top = t; }); });
+});
+// Cards.
+const k6 = (name, fn) => dash.draw(name, (el) => { const d = data6(); el.classList.toggle('dash-skeleton', !!d.wait); el.textContent = d.wait ? '—' : fn(d); });
+k6('k6-ds', (d) => fmt6('ds', d.tot.ds));
+k6('k6-fc', (d) => fmt6('fc', d.tot.fc));
+k6('k6-f5', (d) => 'Trend N-5: ' + fmt6('f5', d.tot.f5));
+k6('k6-k', (d) => fmt6('k', d.tot.k));
+k6('k6-kf', (d) => 'End of month: ' + fmt6('kf', d.tot.kf));
+k6('k6-to', (d) => fmt6('to', d.tot.to) || '0.0');
+k6('k6-tof', (d) => 'End of month: ' + (fmt6('tof', d.tot.tof) || '0.0'));
+k6('k6-over', (d) => '+' + dx.fmt.int(Math.round(d.over)));
+k6('k6-short', (d) => '−' + dx.fmt.int(Math.round(-d.short)));
+k6('k6-qn', (d) => 'Quota net ' + dx.fmt.int(Math.round(d.tot.qn)) + ' · net ' + fmt6('dq', d.tot.dq));
+dash.draw('k6-per', (el) => { const per = dx.ok('months') ? months6() : null; el.textContent = per ? ymLabel(per.cur) + ', selling day ' + per.sd + ' of ' + per.days : '—'; });
+dash.draw('p6-per', (el) => { const per = dx.ok('months') ? months6() : null; el.textContent = per ? ymLabel(per.cur) + ' · DLS to selling day ' + per.sd + ' of ' + per.days + ' · stock day ' + per.stockDay + ' · trend from ' + (per.prev.length ? ymLabel(per.prev[0]) + ' – ' + ymLabel(per.prev[per.prev.length - 1]) : '—') : '—'; });
+// Filters: dealers, then models, each list narrowed by the ones before it.
+DF6.forEach(([k, c], i) => dx.multi('f6-' + c, k, ['dealers'], 'ALL', (p) => {
+  const rows = pick4(d4(), p, DF6.slice(0, i));
+  return c === 'code' ? rows.map((x) => [x.code, x.code + ' · ' + x.name]) : dx.uniq(rows, c).map((v) => [v, c === 'tr' ? 'TR ' + v : v]);
+}, DF6.slice(i + 1).map(([q]) => q)));
+MF6.forEach(([k, c], i) => dx.multi('f6-' + c, k, ['skus', 'period'], 'ALL', (p) => dx.uniq(pick4(withCT(dx.modelsShown()), p, MF6.slice(0, i)), c).map((v) => [v, v]), MF6.slice(i + 1).map(([q]) => q)));
+
 })();
