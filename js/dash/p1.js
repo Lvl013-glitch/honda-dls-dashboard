@@ -179,10 +179,11 @@ dx.table('p1-body', 'p1_rows', {
     if (row.level === 'all') return f === 'rank' || /_blk$/.test(f) ? 'dx-mu' : '';
     if (f === 's0') { td.style.setProperty('--dx-w', Math.round((row.s0 / ctx.max) * 100) + '%'); return 'dx-bar'; }
     if (f === 'k0') return 'dx-jump';
+    if (f === 'wnp') return ('dx-wjump ' + (flag(f, row) || '')).trim();
     if (f === 'rank') return row.rank <= 10 ? 'dx-top' : 'dx-mu';
     return flag(f, row);
   },
 });
-dx.table('p1-tr', 'p1_tr', {key: 'key', wait: waiting, rowClass: (row) => (row.level === 'blk' ? 'dx-sub' : row.level === 'all' ? 'dx-tot' : ''), cell: (f, row) => (f === 'k0' ? 'dx-jump' : flag(f, row))});
+dx.table('p1-tr', 'p1_tr', {key: 'key', wait: waiting, rowClass: (row) => (row.level === 'blk' ? 'dx-sub' : row.level === 'all' ? 'dx-tot' : ''), cell: (f, row) => (f === 'k0' ? 'dx-jump' : f === 'wnp' ? ('dx-wjump ' + (flag(f, row) || '')).trim() : flag(f, row))});
 
 })();
