@@ -319,7 +319,8 @@ const fitPage = (page) => {
   const rank = (b) => (kept(b) ? 100 : 0) + Number(b.dataset.order);
   for (const b of [...btns].sort((x, y) => rank(x) - rank(y))) { if (!over()) break; setGrp(page, b.dataset.grp, false); }
 };
-const fitShown = () => { if (window.dxUnalign) window.dxUnalign(); fitPage(pages().find((p) => !p.hidden)); if (window.dxAlign) window.dxAlign(); };
+// Summary works out which column groups fit at its smallest font, since its font shrinks to fit the screen.
+const fitShown = () => { if (window.dxUnalign) window.dxUnalign(); const pg = pages().find((p) => !p.hidden); if (pg && pg.id === 'sort-by-code') p1Font(p1Tables(), P1MIN); fitPage(pg); if (window.dxAlign) window.dxAlign(); };
 let fitTimer = null;
 const fitSoon = (ms) => { clearTimeout(fitTimer); fitTimer = setTimeout(fitShown, ms); };
 document.querySelectorAll('.dx-colt').forEach((b) => b.addEventListener('click', () => {
@@ -473,27 +474,71 @@ document.addEventListener('webkitfullscreenchange', syncFull);
 
 // Summary: Sum by TR and the dealer list share their column widths, so each month's columns line up, and scroll sideways together.
 const LABELS = ['blk', 'key', 'rank', 'tr', 'code', 'name', 'province', 'grade'];
+// The two tables also fill the screen's width on every device: the font (and the cells, sized in em) grow or shrink
+// until the columns fit across, between 8 and 16 px; past that the extra width is shared out among the columns.
+const P1MIN = 8, P1MAX = 16, P1BASE = 11;
+const p1Tables = () => [document.querySelector('table[data-source="p1_tr"]'), document.getElementById('p1-table')].filter((t) => t && t.offsetParent);
+const p1Room = (ts) => Math.min(...ts.map((t) => t.closest('.dx-scroll').clientWidth)) - 1;
+const p1Font = (ts, f) => ts.forEach((t) => { t.style.fontSize = f + 'px'; });
 const alignP1 = () => {
-  const A = document.querySelector('table[data-source="p1_tr"]'), B = document.getElementById('p1-table');
-  if (!A || !B || !A.offsetParent || !B.offsetParent) return;
+  const ts = p1Tables();
+  if (!ts.length) return;
   const heads = (t) => [...t.querySelectorAll('thead tr:not(.dx-gh) th[data-field]')];
-  const hA = heads(A), hB = heads(B), all = [...hA, ...hB];
-  all.forEach((th) => { th.style.width = ''; th.style.minWidth = ''; });
-  // Measure each table at its natural width, not stretched to the screen.
-  A.style.width = 'max-content'; B.style.width = 'max-content';
   const shown = (th) => th.offsetParent !== null;
   const w = (th) => th.getBoundingClientRect().width;
   const isLab = (th) => LABELS.includes(th.dataset.field);
-  const W = {};
-  all.filter((th) => !isLab(th) && shown(th)).forEach((th) => { W[th.dataset.field] = Math.max(W[th.dataset.field] || 0, Math.ceil(w(th))); });
-  const lab = (hs) => hs.filter((th) => isLab(th) && shown(th));
-  const LA = lab(hA).reduce((s, th) => s + w(th), 0), LB = lab(hB).reduce((s, th) => s + w(th), 0), L = Math.ceil(Math.max(LA, LB));
-  all.filter((th) => !isLab(th) && shown(th)).forEach((th) => { const v = W[th.dataset.field] + 'px'; th.style.width = v; th.style.minWidth = v; });
-  // The extra label width goes to the TR column above and the dealer name below.
-  const grow = (hs, have, field) => { const th = hs.find((x) => x.dataset.field === field); if (th) { const v = Math.ceil(w(th) + (L - have)) + 'px'; th.style.width = v; th.style.minWidth = v; } };
-  grow(hA, LA, 'key'); grow(hB, LB, 'name');
-  const total = L + Object.keys(W).reduce((s, k) => s + W[k], 0);
-  A.style.width = total + 'px'; B.style.width = total + 'px';
+  // Natural width of the columns at a given font, measured with the tables at their own width.
+  const measure = () => {
+    const hs = ts.map(heads), all = hs.flat();
+    all.forEach((th) => { th.style.width = ''; th.style.minWidth = ''; th.style.maxWidth = ''; });
+    ts.forEach((t) => { t.style.width = 'max-content'; });
+    const W = {};
+    all.filter((th) => !isLab(th) && shown(th)).forEach((th) => { W[th.dataset.field] = Math.max(W[th.dataset.field] || 0, w(th)); });
+    const labs = hs.map((h) => h.filter((th) => isLab(th) && shown(th)).reduce((sum, th) => sum + w(th), 0));
+    const L = Math.max(...labs);
+    return {hs, W, labs, L, total: L + Object.values(W).reduce((x, y) => x + y, 0)};
+  };
+  const room = p1Room(ts);
+  // Whole-pixel widths at the current font: no column narrower than its content.
+  const plan = () => {
+    const m = measure(), W = {};
+    Object.keys(m.W).forEach((key) => { W[key] = Math.ceil(m.W[key]); });
+    const sizes = m.hs.map((h) => h.filter((th) => isLab(th) && shown(th)).map((th) => [th, Math.ceil(w(th))]));
+    const L = Math.max(...sizes.map((z) => z.reduce((x, q) => x + q[1], 0)));
+    return {m, W, sizes, L, total: L + Object.values(W).reduce((x, y) => x + y, 0)};
+  };
+  p1Font(ts, P1BASE);
+  let p = plan();
+  let f = Math.max(P1MIN, Math.min(P1MAX, Math.floor((P1BASE * room / p.total) * 4) / 4));
+  p1Font(ts, f); p = plan();
+  while (p.total > room && f > P1MIN) { f = Math.max(P1MIN, f - 0.25); p1Font(ts, f); p = plan(); }
+  // A phone cannot fit the columns even at the smallest font, so it keeps a readable size and scrolls sideways.
+  const pg1 = document.getElementById('sort-by-code'), allOff = pg1 && !colBtns(pg1).some((b) => b.getAttribute('aria-pressed') === 'true');
+  if (p.total > room && room < 600 && (allOff || colPicked['sort-by-code'])) { f = 10.5; p1Font(ts, f); p = plan(); }
+  // Any width left over is shared out among the figure columns, so the tables reach the right edge.
+  const W = p.W, figs = Object.keys(W);
+  if (p.total < room && figs.length) {
+    const k = (room - p.L) / (p.total - p.L);
+    figs.forEach((key) => { W[key] = Math.floor(W[key] * k); });
+  }
+  const L = p.total < room ? room - Object.values(W).reduce((x, y) => x + y, 0) : p.L;
+  const set = (th, v) => { th.style.width = v + 'px'; th.style.minWidth = v + 'px'; th.style.maxWidth = v + 'px'; };
+  p.m.hs.forEach((h) => h.filter((th) => !isLab(th) && shown(th)).forEach((th) => set(th, W[th.dataset.field])));
+  // Every label column keeps its width; the label width left over goes to the TR column above and the dealer name below.
+  p.sizes.forEach((z, i) => {
+    const field = ts[i].id === 'p1-table' ? 'name' : 'key';
+    const rest = L - z.filter((q) => q[0].dataset.field !== field).reduce((x, q) => x + q[1], 0);
+    z.forEach((q) => set(q[0], q[0].dataset.field === field ? rest : q[1]));
+  });
+  const total = L + Object.values(W).reduce((x, y) => x + y, 0);
+  ts.forEach((t) => { t.style.width = total + 'px'; });
+  // Still too wide at the smallest font: one more column group goes (older month first), unless the viewer chose the groups.
+  const page = document.getElementById('sort-by-code');
+  if (total > room + 1 && page && !colPicked[page.id]) {
+    const kept = (b) => { const [pn, val] = (b.dataset.keep || ':').split(':'); return !!pn && dx.param(pn) === val; };
+    const next = colBtns(page).filter((b) => b.getAttribute('aria-pressed') === 'true').sort((x, y) => ((kept(x) ? 100 : 0) + Number(x.dataset.order)) - ((kept(y) ? 100 : 0) + Number(y.dataset.order)))[0];
+    if (next) { setGrp(page, next.dataset.grp, false); alignP1(); }
+  }
 };
 const syncScroll = () => {
   const a = document.querySelector('table[data-source="p1_tr"]'), b = document.getElementById('p1-table');
@@ -514,6 +559,6 @@ const sumDet = document.getElementById('sum-by-tr');
 if (sumDet) sumDet.addEventListener('toggle', alignSoon);
 window.dxAlign = alignSoon;
 // Before the page works out which column groups fit, the two tables go back to their own widths.
-window.dxUnalign = () => { const A = document.querySelector('table[data-source="p1_tr"]'), B = document.getElementById('p1-table'); [A, B].forEach((t) => { if (!t) return; t.style.width = ''; t.querySelectorAll('thead th[data-field]').forEach((th) => { th.style.width = ''; th.style.minWidth = ''; }); }); };
+window.dxUnalign = () => { const A = document.querySelector('table[data-source="p1_tr"]'), B = document.getElementById('p1-table'); [A, B].forEach((t) => { if (!t) return; t.style.width = ''; t.querySelectorAll('thead th[data-field]').forEach((th) => { th.style.width = ''; th.style.minWidth = ''; th.style.maxWidth = ''; }); }); };
 
 })();

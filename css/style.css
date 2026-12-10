@@ -364,3 +364,12 @@ html,body{background:#fff!important;color:#141413}
 .dx-kpi{box-shadow:0 1px 2px color-mix(in srgb,#000 5%,transparent)}
 .dx-seg4 .dx-segb{padding:6px 14px;font-size:12.5px;font-weight:600}
 .dx-fbox .dx-seg4{height:32px;border-radius:8px}
+/* Summary: cells are sized in em, so the whole table grows or shrinks with the font that fits it to the screen. */
+#sort-by-code .dx-table th,#sort-by-code .dx-table td{padding:.28em .36em}
+#sort-by-code .dx-table thead tr.dx-gh th{height:2em;padding-top:.28em;padding-bottom:0}
+#sort-by-code .dx-table thead tr:not(.dx-gh) th{top:2em;padding-top:.45em;padding-bottom:.45em}
+#sort-by-code .dx-sticky3 .dx-c2{min-width:4em;max-width:4em}
+#sort-by-code .dx-sticky3 .dx-c3{left:4em;min-width:7em;max-width:none}
+#sort-by-code .dx-table .dx-pv{max-width:5.5em}
+#sort-by-code .dx-scroll{overflow-x:auto}
+#sort-by-code .dx-table th,#sort-by-code .dx-table td{box-sizing:border-box}
