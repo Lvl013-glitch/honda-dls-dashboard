@@ -387,3 +387,6 @@ html,body{background:#fff!important;color:#141413}
 .dx-kpi.t6kover .dx-kv{color:#047857}.dx-kpi.t6kshort .dx-kv{color:#c0392b}
 .dx-kpis[data-for="sale-perf"] .dx-kpi{border-top-color:#be185d}
 .dx-table.t6 td.t6neg{color:#c0392b;background:color-mix(in srgb,#c0392b 7%,#fff)}
+.t6exc,.dx-table.t6 td.t6exc{color:#c0392b}.dx-table.t6 td.t6exc{background:color-mix(in srgb,#c0392b 7%,#fff)}
+.t6lack,.dx-table.t6 td.t6lack{color:#1d4ed8}.dx-table.t6 td.t6lack{background:color-mix(in srgb,#1d4ed8 7%,#fff)}
+.dx-kpi.t6kover .dx-kv{color:#c0392b}.dx-kpi.t6kshort .dx-kv{color:#1d4ed8}

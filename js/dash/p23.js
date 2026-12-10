@@ -607,8 +607,9 @@ const M6 = [
   ['qb', 'Quota bal.', 'Quota balance: quota net not yet delivered by TH this month'],
   ['kf', 'STK EOM', 'Forecast stock at month end: stock + quota balance − DLS still to come (DLS Fcst − DLS)'],
   ['to', 'T/O', 'Turnover now: stock ÷ DLS Fcst'],
+  ['tob', 'T/O BLK', 'Turnover of the dealer\'s block for the same models: block STK ÷ block DLS Fcst'],
   ['tof', 'T/O EOM', 'Turnover at month end: STK EOM ÷ DLS Fcst'],
-  ['dq', 'Diff Quota', 'DLS Fcst − Quota net: + over quota (เกิน), − short of quota (ขาด)'],
+  ['dq', 'Diff Quota', 'STK EOM − T/O BLK × DLS Fcst: + stock over the block norm (เกิน), − short of it (ขาด)'],
 ];
 const M6L = Object.fromEntries(M6.map(([k, s]) => [k, s]));
 const DF6 = [['w_blk', 'blk'], ['w_tr', 'tr'], ['w_prov', 'province'], ['w_code', 'code'], ['w_ab', 'grade']];
@@ -629,10 +630,11 @@ const fig6 = (b, per) => {
   const fc = per.sd > 0 && per.sd < per.days ? (b.ds / per.sd) * per.days : b.ds;
   const f5 = b.h5 / 5;
   const kf = b.k + b.qb - Math.max(0, fc - b.ds);
-  return {ds: b.ds, fc, f5, k: b.k, kf, to: fc > 0 ? b.k / fc : 0, tof: fc > 0 ? kf / fc : 0, dq: fc - b.qn, qn: b.qn, qb: b.qb};
+  // Diff quota: stock at month end against the stock the block's turnover calls for (T/O BLK × DLS Fcst, summed cell by cell).
+  return {ds: b.ds, fc, f5, k: b.k, kf, to: fc > 0 ? b.k / fc : 0, tof: fc > 0 ? kf / fc : 0, tob: fc > 0 ? b.tg / fc : 0, dq: kf - b.tg, qn: b.qn, qb: b.qb, tg: b.tg};
 };
-const zero6 = () => ({ds: 0, h5: 0, k: 0, qn: 0, qb: 0});
-const add6 = (into, x) => { into.ds += x.ds; into.h5 += x.h5; into.k += x.k; into.qn += x.qn; into.qb += x.qb; return into; };
+const zero6 = () => ({ds: 0, h5: 0, k: 0, qn: 0, qb: 0, tg: 0});
+const add6 = (into, x) => { into.ds += x.ds; into.h5 += x.h5; into.k += x.k; into.qn += x.qn; into.qb += x.qb; into.tg += x.tg || 0; return into; };
 let agg6 = {key: null, val: null};
 const data6 = () => {
   if (!dx.ok('months', 'dealers', 'skus')) return {wait: 'Loading…'};
@@ -650,13 +652,25 @@ const data6 = () => {
   const dset = new Set(dealers.map((d) => d.code));
   const col = new Map(), meta = new Map();
   for (const s of pick4(withCT(s4()), p, MF6)) { const path = colBy.map((c) => s[c] || '—'); const ck = path.join('\u0001'); col.set(s.sku, ck); meta.set(ck, path); }
+  // Block turnover for each model column, from every dealer of the block (dealer filters aside).
+  const fcOf = (ds) => (per.sd > 0 && per.sd < per.days ? (ds / per.sd) * per.days : ds);
+  const blkOf = new Map(d4().map((x) => [x.code, x.blk]));
+  const bk = new Map();
+  for (const row of got[0].data) {
+    const ck = col.get(row.sku), blk = blkOf.get(row.code);
+    if (ck === undefined || blk === undefined) continue;
+    const kk = blk + '\u0002' + ck, v = bk.get(kk) || {k: 0, ds: 0};
+    v.k += Number(row.k) || 0; v.ds += Number(row.ds) || 0; bk.set(kk, v);
+  }
+  const toB = (blk, ck) => { const v = bk.get(blk + '\u0002' + ck); const f = v ? fcOf(v.ds) : 0; return f > 0 ? v.k / f : 0; };
   const acc = new Map(), cols = new Map();
   got.forEach((g, gi) => {
     for (const row of g.data) {
       if (!dset.has(row.code)) continue;
       const ck = col.get(row.sku);
       if (ck === undefined) continue;
-      const x = gi === 0 ? {ds: Number(row.ds) || 0, h5: 0, k: Number(row.k) || 0, qn: Number(row.qn) || 0, qb: Number(row.qb) || 0} : {ds: 0, h5: Number(row.ds) || 0, k: 0, qn: 0, qb: 0};
+      const x = gi === 0 ? {ds: Number(row.ds) || 0, h5: 0, k: Number(row.k) || 0, qn: Number(row.qn) || 0, qb: Number(row.qb) || 0, tg: 0} : {ds: 0, h5: Number(row.ds) || 0, k: 0, qn: 0, qb: 0, tg: 0};
+      if (gi === 0 && x.ds) x.tg = toB(blkOf.get(row.code), ck) * fcOf(x.ds);
       if (!x.ds && !x.h5 && !x.k && !x.qn && !x.qb) continue;
       let m = acc.get(row.code);
       if (!m) acc.set(row.code, (m = new Map()));
@@ -680,13 +694,13 @@ const data6 = () => {
 };
 const fmt6 = (f, v) => {
   if (v == null || !Number.isFinite(v)) return '';
-  if (f === 'to' || f === 'tof') return v < 0 ? '0.0' : v ? v.toFixed(1) : '';
+  if (f === 'to' || f === 'tof' || f === 'tob') return v < 0 ? '0.0' : v ? v.toFixed(1) : '';
   const r = Math.round(v);
   if (f === 'dq') return r > 0 ? '+' + dx.fmt.int(r) : r < 0 ? '−' + dx.fmt.int(-r) : '0';
   return r ? dx.fmt.int(r) : '';
 };
-// Diff quota in green (over) or red (short); turnover of 1.5 months or more in red; stock running out by month end in red.
-const cls6 = (f, v) => (f === 'dq' ? (Math.round(v) > 0 ? ' t6over' : Math.round(v) < 0 ? ' t6short' : '') : (f === 'tof' || f === 'to') && v >= 1.5 ? ' t6hi' : (f === 'kf' || f === 'tof') && v < 0 ? ' t6neg' : '');
+// Diff quota in red (stock over the block norm) or blue (short of it); turnover of 1.5 months or more in red; stock running out by month end in red.
+const cls6 = (f, v) => (f === 'dq' ? (Math.round(v) > 0 ? ' t6exc' : Math.round(v) < 0 ? ' t6lack' : '') : (f === 'tof' || f === 'to') && v >= 1.5 ? ' t6hi' : (f === 'kf' || f === 'tof') && v < 0 ? ' t6neg' : '');
 const MAXC6 = 460;
 let built6 = null;
 dash.draw('p6-table', (el) => {
@@ -796,7 +810,7 @@ k6('k6-to', (d) => fmt6('to', d.tot.to) || '0.0');
 k6('k6-tof', (d) => 'End of month: ' + (fmt6('tof', d.tot.tof) || '0.0'));
 k6('k6-over', (d) => '+' + dx.fmt.int(Math.round(d.over)));
 k6('k6-short', (d) => '−' + dx.fmt.int(Math.round(-d.short)));
-k6('k6-qn', (d) => 'Quota net ' + dx.fmt.int(Math.round(d.tot.qn)) + ' · net ' + fmt6('dq', d.tot.dq));
+k6('k6-qn', (d) => 'Stock above T/O BLK · net ' + fmt6('dq', d.tot.dq));
 dash.draw('k6-per', (el) => { const per = dx.ok('months') ? months6() : null; el.textContent = per ? ymLabel(per.cur) + ', selling day ' + per.sd + ' of ' + per.days : '—'; });
 dash.draw('p6-per', (el) => { const per = dx.ok('months') ? months6() : null; el.textContent = per ? ymLabel(per.cur) + ' · DLS to selling day ' + per.sd + ' of ' + per.days + ' · stock day ' + per.stockDay + ' · trend from ' + (per.prev.length ? ymLabel(per.prev[0]) + ' – ' + ymLabel(per.prev[per.prev.length - 1]) : '—') : '—'; });
 // Filters: dealers, then models, each list narrowed by the ones before it.
