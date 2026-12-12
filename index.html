@@ -16,11 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css?v=20261211q">
-<link rel="stylesheet" href="css/style.css?v=20261211q">
-<link rel="stylesheet" href="css/app.css?v=20261211q">
-<link rel="stylesheet" href="css/manual.css?v=20261211q">
-<link rel="stylesheet" href="css/npmon.css?v=20261211q">
+<link rel="stylesheet" href="css/shell.css?v=20261213a">
+<link rel="stylesheet" href="css/style.css?v=20261213a">
+<link rel="stylesheet" href="css/app.css?v=20261213a">
+<link rel="stylesheet" href="css/manual.css?v=20261213a">
+<link rel="stylesheet" href="css/npmon.css?v=20261213a">
+<link rel="stylesheet" href="css/fstock.css?v=20261213a">
 </head>
 <body>
 <!-- Firebase is not set up yet -->
@@ -110,6 +111,7 @@
         <button type="button" class="dx-tab ap-admin" role="tab" data-tab="manual" data-c="man" aria-selected="false" hidden><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>User manual</span></button>
         <button type="button" class="dx-tab" role="tab" data-tab="sale-perf" data-c="perf" aria-selected="false"><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Sale performance</span></button>
         <button type="button" class="dx-tab" role="tab" data-tab="np-monitor" data-c="npm" aria-selected="false"><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h7"/><circle cx="17" cy="12" r="1.6"/></svg><span>Monitor NP</span></button>
+        <button type="button" class="dx-tab ap-admin" role="tab" data-tab="free-stock" data-c="fs" aria-selected="false" hidden><svg class="dx-ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span>Free stock</span></button>
       </nav>
       <button type="button" class="dx-back" id="btn-back" hidden>← Back to Summary</button>
       <button type="button" class="dx-btn dx-clr" data-for="sort-by-code" data-reset="ym,blk,tr,prov,mcat,pos,ser,mname,mcode,mtype,color">Clear filters</button>
@@ -502,6 +504,61 @@
       </div>
     </div>
   </section>
+  <section id="free-stock" class="dx-page fs" role="tabpanel" hidden>
+    <div class="fs-top">
+      <div class="fs-title">
+        <span class="fs-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/><path d="M16.5 5l-9 4"/></svg></span>
+        <div><h2>Assistant Free stock</h2><p data-draw="fs-sub" data-source="dealers">เติมโควต้า Free stock ให้ดีลเลอร์ ตาม Sale performance เพื่อยอดขายสูงสุด · Admin</p></div>
+      </div>
+      <div class="fs-ctrl">
+        <div class="fs-fg">
+          <span class="fs-fgi" title="TR ที่จะเติม"><svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12"/><path d="M9 21v-6h6v6"/></svg></span>
+          <div class="dx-f"><span>BLK</span><div class="dx-ms" data-draw="ff-blk" data-source="dealers" role="group" aria-label="Block"></div></div>
+          <div class="dx-f fs-need"><span>TR ที่จะเติม</span><div class="dx-ms" data-draw="ff-tr" data-source="dealers" role="group" aria-label="TR"></div></div>
+          <div class="dx-f"><span>Province</span><div class="dx-ms" data-draw="ff-province" data-source="dealers" role="group" aria-label="Province"></div></div>
+        </div>
+        <div class="fs-fg fs-calc">
+          <span class="fs-fgi" title="วิธีคำนวณ"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h2M16 15v3"/></svg></span>
+          <label class="dx-f"><span>DLS avg ย้อนหลัง</span><select id="fs-n"></select></label>
+          <label class="dx-f fs-wf"><span>น้ำหนัก <b id="fs-wl">ยอดขาย 70% · Target 30%</b></span><input type="range" id="fs-w" min="0" max="100" step="5"></label>
+          <label class="dx-f"><span>T/O เป้า (เดือน)</span><input type="number" id="fs-cov" min="0" max="6" step="0.1" class="fs-num"></label>
+          <label class="fs-chk"><input type="checkbox" id="fs-fill"><span>เติมให้ครบโควต้า</span></label>
+        </div>
+        <div class="fs-fg fs-acts">
+          <button type="button" class="fs-btn" id="fs-help" title="วิธีคิดตัวเลขแนะนำ"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h0"/></svg>วิธีคิด</button>
+          <button type="button" class="fs-btn" id="fs-reset" title="กลับไปใช้ตัวเลขที่ระบบแนะนำ (ล้างที่แก้เอง)"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>ค่าแนะนำ</button>
+          <button type="button" class="fs-btn" id="fs-plans" title="แผนที่บันทึกไว้"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>แผน</button>
+          <button type="button" class="fs-btn fs-pri" id="fs-xlsx" title="Export Excel"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Excel</button>
+        </div>
+      </div>
+      <div class="fs-kpis" data-draw="fs-kpis" data-source="dealers"></div>
+    </div>
+    <div class="fs-body">
+      <div class="fs-card fs-qcard">
+        <div class="fs-chead">
+          <span class="fs-ci"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+          <b>Free stock quota</b><span class="fs-sp"></span>
+          <label class="fs-ib" title="อัปโหลด Excel / CSV"><input type="file" id="fs-file" accept=".xlsx,.xls,.csv,.txt" hidden><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></label>
+          <button type="button" class="fs-ib" id="fs-paste-t" title="วางจาก Excel"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
+          <button type="button" class="fs-ib" id="fs-qclear" title="ล้างโควต้าทั้งหมด"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></button>
+        </div>
+        <div class="fs-paste" id="fs-paste" hidden>
+          <textarea id="fs-ptext" rows="5" placeholder="วางจาก Excel: Model Code | Type | Color | จำนวน (มีหัวตารางหรือไม่ก็ได้)"></textarea>
+          <div class="fs-prow"><select id="fs-pmode"><option value="add">เพิ่มต่อจากเดิม</option><option value="replace">แทนที่ทั้งหมด</option></select><button type="button" class="fs-btn fs-pri" id="fs-pgo">ใส่โควต้า</button></div>
+        </div>
+        <div class="fs-qscroll" data-draw="fs-quota" data-source="skus"></div>
+      </div>
+      <div class="fs-card fs-tcard">
+        <div class="fs-chead">
+          <span class="fs-ci"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></span>
+          <b>แผนการเติม</b><span class="fs-note" data-draw="fs-note" data-source="dealers"></span><span class="fs-sp"></span>
+          <div class="fs-seg" role="group" aria-label="Rows"><button type="button" data-fsrows="dealer">Dealer</button><button type="button" data-fsrows="tr">TR</button></div>
+        </div>
+        <div class="fs-tscroll" data-draw="fs-table" data-source="dealers"></div>
+      </div>
+    </div>
+    <div class="fs-sheet" id="fs-sheet" hidden><div class="fs-sbox" id="fs-sbox"></div></div>
+  </section>
   <!-- ================= MANAGEMENT (Admin) ================= -->
   <section id="management" class="dx-page" role="tabpanel" hidden></section>
   <section id="manual" class="dx-page" role="tabpanel" hidden></section>
@@ -511,7 +568,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=20261211q"></script>
-<script src="js/app.js?v=20261211q"></script>
+<script src="js/firebase-config.js?v=20261213a"></script>
+<script src="js/app.js?v=20261213a"></script>
 </body>
 </html>

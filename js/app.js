@@ -269,7 +269,7 @@
     }
     if (ST[id] === 'ok') return {status: 'ok', data: DATA[id]};
     if (ST[id] === 'error') return {status: 'error', data: []};
-    if (BASE.includes(id) || /^m_\d{4}_M\d\d$/.test(id) || /^npu_(meta|\d+)$/.test(id)) { load(id); return {status: 'loading', data: []}; }
+    if (BASE.includes(id) || /^m_\d{4}_M\d\d$/.test(id) || /^npu_(meta|\d+)$/.test(id) || id === 'dtg') { load(id); return {status: 'loading', data: []}; }
     return {status: 'error', data: []};
   };
   const run = () => {
@@ -306,16 +306,16 @@
     const p = APP.profile, admin = p.role === 'admin';
     $('app-user').textContent = (p.name || p.user) + ' · ' + (admin ? 'Admin' : 'Member');
     document.querySelectorAll('.ap-admin').forEach((el) => { el.hidden = !admin; });
-    if (!admin && /management|manual/.test(location.hash)) history.replaceState(null, '', '#sort-by-code');
+    if (!admin && /management|manual|free-stock/.test(location.hash)) history.replaceState(null, '', '#sort-by-code');
     if (started) return;
     started = true;
     // Everything at once: hidden dealers/models, the data and the page scripts load side by side.
     const vis = db.doc('config/visibility').get().then((v) => { if (v.exists) APP.applyVisibility(v.data()); }).catch((e) => console.warn('visibility', e));
     BASE.forEach(load);
-    await Promise.all([vis, addScripts(['js/dash/core.js', 'js/dash/p1.js', 'js/dash/p23.js', 'js/npmon.js', ...(admin ? ['js/mgmt.js', 'js/manual.js'] : [])])]);
+    await Promise.all([vis, addScripts(['js/dash/core.js', 'js/dash/p1.js', 'js/dash/p23.js', 'js/npmon.js', ...(admin ? ['js/mgmt.js', 'js/manual.js', 'js/fstock.js'] : [])])]);
     // The Management page has no filters or summary cards.
     const root = document.querySelector('.dx'), was = window.dx && dx.afterTab;
-    if (window.dx) dx.afterTab = (id) => { if (was) was(id); root.classList.toggle('dx-on-management', id === 'management'); root.classList.toggle('dx-on-manual', id === 'manual'); root.classList.toggle('dx-on-npmon', id === 'np-monitor'); if (id === 'management' && window.MGMT) MGMT.open(); if (id === 'manual' && window.MANUAL) MANUAL.open(); };
+    if (window.dx) dx.afterTab = (id) => { if (was) was(id); root.classList.toggle('dx-on-management', id === 'management'); root.classList.toggle('dx-on-manual', id === 'manual'); root.classList.toggle('dx-on-npmon', id === 'np-monitor'); root.classList.toggle('dx-on-fstock', id === 'free-stock'); if (id === 'management' && window.MGMT) MGMT.open(); if (id === 'manual' && window.MANUAL) MANUAL.open(); };
     const cur = (location.hash || '').slice(1);
     if (cur && window.dx && dx.openTab) dx.openTab(cur, false);
     new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== (m.target.getAttribute('hidden') === null))) schedule(); })
