@@ -23,7 +23,7 @@
     quota: { th: 'Raw data update Quota', use: 'ระบบยอดจอง (Allocation Quota)', ext: '.xlsx', c: '#1d4ed8' },
     camp:  { th: 'Campaign target / result (by code · by owner)', use: 'ระบบแคมเปญ 2W Wing Win', ext: '.xlsx/.csv', c: '#c2410c' },
     np:    { th: 'NP data (Market share รายจังหวัด)', use: 'Flash Report (ไฟล์ส่งเอง)', ext: '.xlsx/.csv', c: '#7c3aed' },
-    share: { th: 'Share by date (Dashboard Design)', use: 'Flash Report V17', ext: '.xlsx', c: '#0f766e' }
+    share: { th: 'Share by date (Dashboard Design)', use: 'Flash Report V17.2 (รายจังหวัด)', ext: '.xlsx', c: '#0f766e' }
   };
   // ระบบที่ดึงข้อมูลแต่ละหัวข้อ (ใช้แสดงสถานะ "ดึงแล้วหรือยัง")
   var CONSUMERS = { v146: ['v146'], quota: ['booking'], camp: ['campaign'], np: ['flash'], share: ['flash'] };

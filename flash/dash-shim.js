@@ -1,4 +1,4 @@
-/* Flash Report V17.1 — ตัวแทน runtime ของแดชบอร์ด (dash.*) สำหรับรันบน GitHub Pages
+/* Flash Report V17.2 — ตัวแทน runtime ของแดชบอร์ด (dash.*) สำหรับรันบน GitHub Pages
    ข้อมูล NP ดึงจากหลังบ้านกลาง (Firebase Storage: hub/np) · ไฟล์อ้างอิง (วันทำการ, แผนที่, ร้าน ZONTES) อยู่ในโฟลเดอร์นี้ */
 (function () {
   'use strict';
@@ -76,28 +76,31 @@
     var hi = aoa.findIndex(function (r) { return r && r.some(function (c) { return norm(c) === 'block no'; }) && r.some(function (c) { return norm(c) === 'dim month'; }); });
     if (hi < 0) return null;
     var hdr = aoa[hi].map(norm), bi = hdr.indexOf('block no'), ti = hdr.indexOf('tr no'), yi = hdr.indexOf('dim year'), mi = hdr.indexOf('dim month');
+    var pi = hdr.findIndex(function (h) { return /province|จังหวัด/.test(h); });   // V17.2: มีคอลัมน์จังหวัด (PROVINCE DLT TH) → ระดับจังหวัด
     var brandRow = null;
     for (var k = hi - 1; k >= 0; k--) { if ((aoa[k] || []).some(function (c) { return String(c).trim().toUpperCase() === 'HONDA'; })) { brandRow = aoa[k]; break; } }
     if (!brandRow) return null;
     var cols = [];
     brandRow.forEach(function (c, j) { var b = String(c || '').trim().toUpperCase(); if (j > mi && b) cols.push([j, SHARE_BRAND[b] || 'OTHER']); });
-    var acc = {}, keys = {}, year = '', lastTr = '';
+    var acc = {}, keys = {}, year = '', lastTr = '', lastProv = '';
     aoa.slice(hi + 1).forEach(function (r) {
       if (!r) return;
       var tr = String(r[ti] == null ? '' : r[ti]).trim(), bl = String(r[bi] == null ? '' : r[bi]).trim();
       if (!tr || !bl || /total/i.test(bl)) return;
-      if (tr !== lastTr) { lastTr = tr; }
+      if (tr !== lastTr) { lastTr = tr; lastProv = ''; }
+      if (pi >= 0) { var pv = String(r[pi] == null ? '' : r[pi]).trim(); if (pv) lastProv = pv; }
       if (r[yi] !== '' && r[yi] != null) year = String(r[yi]).trim();
       var mm = /M?(\d{1,2})/i.exec(String(r[mi] || '')); if (!year || !mm) return;
       var ym = year + '-' + two(mm[1]); if (ym < '2021-01') return; keys[ym] = 1;
-      var prov = 'TR ' + two(tr.replace(/\D/g, ''));
+      var prov = pi >= 0 ? lastProv : 'TR ' + two(tr.replace(/\D/g, ''));
+      if (!prov || /total|รวม/i.test(prov)) return;
       cols.forEach(function (c) {
         var v = Number(String(r[c[0]] == null ? '' : r[c[0]]).replace(/,/g, '')) || 0; if (!v) return;
         var key = prov + '|' + c[1], o = acc[key] || (acc[key] = { block: two(bl.replace(/\D/g, '')), tr: two(tr.replace(/\D/g, '')), province: prov, brand: c[1] });
         o[ym] = (o[ym] || 0) + v;
       });
     });
-    var out = merge(Object.values(acc), Object.keys(keys)); out.level = 'tr'; return out;
+    var out = merge(Object.values(acc), Object.keys(keys)); out.level = pi >= 0 ? 'province' : 'tr'; return out;
   }
   function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('โหลด ' + src + ' ไม่ได้')); }; document.head.appendChild(s); }); }
   async function parseNP(file) {
