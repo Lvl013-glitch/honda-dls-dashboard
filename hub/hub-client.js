@@ -1,4 +1,4 @@
-/* HUB client V1.0 — หลังบ้านกลาง (Data Hub) บน Firebase Storage: honda-dls.firebasestorage.app
+/* HUB client V1.1 — หลังบ้านกลาง (Data Hub) บน Firebase Storage: honda-dls.firebasestorage.app
    ใช้ร่วมกันทุกระบบ: V14.6 Dashboard · ระบบแคมเปญ 2W Wing Win · ระบบยอดจอง · Flash Report
    ไฟล์ทุกชุดอยู่ใต้ hub/<slot>/ :
      hub/<slot>/current.json            ตัวชี้ไปเวอร์ชันที่ใช้งานอยู่ {ver, name, path, size, at, by, note, parts?}
@@ -22,8 +22,12 @@
     v146:  { th: 'V14_6 DLS and Stock Pivot', use: 'V14.6 Dashboard', ext: '.xlsx/.xlsm + DLS Data package (.json)', c: '#cc0000' },
     quota: { th: 'Raw data update Quota', use: 'ระบบยอดจอง (Allocation Quota)', ext: '.xlsx', c: '#1d4ed8' },
     camp:  { th: 'Campaign target / result (by code · by owner)', use: 'ระบบแคมเปญ 2W Wing Win', ext: '.xlsx/.csv', c: '#c2410c' },
-    np:    { th: 'NP data (Market share)', use: 'Flash Report Dashboard', ext: '.xlsx/.csv', c: '#7c3aed' }
+    np:    { th: 'NP data (Market share รายจังหวัด)', use: 'Flash Report (ไฟล์ส่งเอง)', ext: '.xlsx/.csv', c: '#7c3aed' },
+    share: { th: 'Share by date (Dashboard Design)', use: 'Flash Report V17', ext: '.xlsx', c: '#0f766e' }
   };
+  // ระบบที่ดึงข้อมูลแต่ละหัวข้อ (ใช้แสดงสถานะ "ดึงแล้วหรือยัง")
+  var CONSUMERS = { v146: ['v146'], quota: ['booking'], camp: ['campaign'], np: ['flash'], share: ['flash'] };
+  var SYSNAME = { v146: 'V14.6 Dashboard', booking: 'ระบบยอดจอง', campaign: 'ระบบแคมเปญ', flash: 'Flash Report' };
 
   function loadScript(src) {
     return new Promise(function (res, rej) {
@@ -98,6 +102,24 @@
     }
     return { parts: out, meta: cur };
   }
+  // บันทึกว่าระบบนี้ดึงเวอร์ชันไหนไปแล้ว → hub/<slot>/pulled/<system>.json (หลังบ้านกลางและ Honda Control อ่านไปแสดงสถานะ)
+  async function ack(slot, system, meta, by) {
+    try {
+      var x = await init();
+      var o = { slot: slot, system: system, ver: meta && meta.ver || '', stamp: meta && meta.stamp || '', name: meta && meta.name || '', src: meta && meta.src || null, at: new Date().toISOString(), by: by || (x.auth.currentUser && (x.auth.currentUser.isAnonymous ? 'ผู้จัด' : (x.auth.currentUser.email || '').split('@')[0])) || '' };
+      await x.st.ref('hub/' + slot + '/pulled/' + system + '.json').put(new Blob([JSON.stringify(o)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: 'no-cache' });
+      try { localStorage.setItem('hub-pulled-' + slot + '-' + system, o.stamp); } catch (e) { /* โหมดส่วนตัว */ }
+      return o;
+    } catch (e) { console.warn('HUB ack', slot, system, e); return null; }
+  }
+  async function pulled(slot) {
+    var x = await init(), out = {};
+    var list = CONSUMERS[slot] || [];
+    await Promise.all(list.map(async function (sys) {
+      try { var u = await x.st.ref('hub/' + slot + '/pulled/' + sys + '.json').getDownloadURL(); var r = await fetch(u, { cache: 'no-store' }); if (r.ok) out[sys] = await r.json(); } catch (e) { /* ยังไม่เคยดึง */ }
+    }));
+    return out;
+  }
   function when(t) {
     var d = t ? new Date(t) : null;
     return d && !isNaN(d) ? d.toLocaleString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–';
@@ -122,7 +144,12 @@
     box.appendChild(btn); box.appendChild(info); box.appendChild(link);
     var anchor = opts.after || inp.closest('.bar,.rowx,.ap-row') || inp;
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
-    var show = function (cur) { info.textContent = S.th + ' · ' + (cur.ver || '') + ' · ' + cur.name + ' · อัปโหลด ' + when(cur.at) + (cur.by ? ' โดย ' + cur.by : ''); };
+    var show = function (cur) {
+      var seen = ''; try { seen = localStorage.getItem('hub-pulled-' + opts.slot + '-' + (opts.system || '')) || ''; } catch (e) { /* โหมดส่วนตัว */ }
+      var fresh = opts.system && cur.stamp && seen !== cur.stamp;
+      info.textContent = (fresh ? '🔔 มีข้อมูลใหม่ยังไม่ได้ดึง · ' : (opts.system && seen ? '✓ ดึงเวอร์ชันล่าสุดแล้ว · ' : '')) + S.th + ' · ' + (cur.ver || '') + ' · ' + cur.name + ' · อัปโหลด ' + when(cur.at) + (cur.by ? ' โดย ' + cur.by : '');
+      box.style.borderStyle = fresh ? 'solid' : 'dashed';
+    };
     current(opts.slot).then(show).catch(function (e) { info.textContent = S.th + ' — ' + explain(e); });
     btn.addEventListener('click', async function () {
       btn.disabled = true; var old = btn.textContent; btn.textContent = '⏳ กำลังดึง…';
@@ -135,6 +162,7 @@
           inp.dispatchEvent(new Event('change', { bubbles: true }));
           inp.dispatchEvent(new Event('input', { bubbles: true }));
         }
+        if (opts.system) { await ack(opts.slot, opts.system, got.meta); show(got.meta); }
         btn.textContent = '✅ ดึงแล้ว ' + (got.meta.ver || '');
         setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 2500);
       } catch (e) {
@@ -144,5 +172,5 @@
     return box;
   }
 
-  window.HUB = { CFG: CFG, SLOTS: SLOTS, URL: HUB_URL, init: init, current: current, bytes: bytes, file: file, parts: parts, attach: attach, explain: explain, when: when };
+  window.HUB = { CFG: CFG, SLOTS: SLOTS, CONSUMERS: CONSUMERS, SYSNAME: SYSNAME, ack: ack, pulled: pulled, URL: HUB_URL, init: init, current: current, bytes: bytes, file: file, parts: parts, attach: attach, explain: explain, when: when };
 })();

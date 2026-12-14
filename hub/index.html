@@ -111,6 +111,18 @@ h3{margin:0 0 10px;font-size:15px}
       <p class="foot" id="ck-help" hidden></p>
     </section>
 
+    <section class="card">
+      <div class="row" style="margin-top:0;justify-content:space-between"><h3 style="margin:0">สถานะข้อมูลแต่ละระบบ (ล่าสุดหรือยัง)</h3><button class="btn sm" type="button" id="btnStat">🔄 รีเฟรช</button></div>
+      <table><thead><tr><th>หัวข้อ</th><th>เวอร์ชันในถัง</th><th>ไฟล์ Snap · เวลา Snap</th><th>อัปโหลด</th><th>ระบบที่ใช้ดึงแล้วหรือยัง</th></tr></thead><tbody id="statBody"><tr><td colspan="5" class="use">กำลังโหลด…</td></tr></tbody></table>
+      <p class="foot">✓ = ระบบนั้นดึงเวอร์ชันล่าสุดในถังไปแล้ว · ⏳ = มีเวอร์ชันใหม่ในถังที่ระบบนั้นยังไม่ดึง · Snap ที่ Honda Control ส่งขึ้นมาเองจะขึ้นว่า "Auto Upload"</p>
+    </section>
+
+    <section class="card">
+      <h3>Auto Upload จาก Honda Control (คอมที่หมุน Pivot)</h3>
+      <p class="use" style="margin:0 0 8px">ให้ Honda Control ส่ง Snap ล่าสุดทั้ง 4 ระบบขึ้นถังนี้เองหลังทุกรอบ: กดปุ่มด้านล่าง → ได้ไฟล์ <b>HondaHubAuto.json</b> → ใน Honda Control กด <b>Hub Auto Upload</b> → เลือกไฟล์นี้ (โปรแกรมเข้ารหัสเก็บไว้บนคอมเครื่องนั้น แล้วลบไฟล์ใน Downloads ได้)</p>
+      <div class="row"><button class="btn pri" type="button" id="btnKey">⬇ ดาวน์โหลดชุด Auto Upload (HondaHubAuto.json)</button><span class="use" id="keyMsg">ไฟล์นี้ใช้สิทธิ์ Admin ของบัญชีที่ล็อกอินอยู่ อย่าส่งต่อให้คนอื่น · ถ้าไฟล์หลุด ให้เปลี่ยน PIN บัญชีนี้ใน V14.6 แล้วรหัสในไฟล์จะใช้ไม่ได้</span></div>
+    </section>
+
     <div class="grid" id="slots"></div>
 
     <section class="card">
@@ -119,10 +131,10 @@ h3{margin:0 0 10px;font-size:15px}
         <a href="../" target="_blank" rel="noopener"><b>V14.6 Dashboard</b>System Management → Data update → 📥 ดึงจากหลังบ้านกลาง</a>
         <a href="/2w-wing-win/admin/" target="_blank" rel="noopener"><b>ระบบแคมเปญ 2W Wing Win (ผู้จัด)</b>นำเข้าข้อมูลร้าน → 📥 ดึงจากหลังบ้านกลาง</a>
         <a href="/2w-wing-win/booking/" target="_blank" rel="noopener"><b>ระบบยอดจอง (ผู้จัด)</b>Raw data → 📥 ดึงจากหลังบ้านกลาง</a>
-        <a href="../flash/" target="_blank" rel="noopener"><b>Flash Report V17</b>ดึงไฟล์ NP เวอร์ชันล่าสุดจากถังเองทุกครั้งที่เปิด (ปุ่ม 🔄)</a>
+        <a href="../flash/" target="_blank" rel="noopener"><b>Flash Report V17.1</b>ดึงไฟล์ NP เวอร์ชันล่าสุดจากถังเองทุกครั้งที่เปิด (ปุ่ม 🔄)</a>
       </div>
     </section>
-    <p class="foot">ไฟล์ทุกเวอร์ชันเก็บไว้ในถัง ย้อนกลับได้จาก "ประวัติเวอร์ชัน" · ข้อมูลไม่ถูกเก็บใน GitHub · Hub V1.0</p>
+    <p class="foot">ไฟล์ทุกเวอร์ชันเก็บไว้ในถัง ย้อนกลับได้จาก "ประวัติเวอร์ชัน" · ข้อมูลไม่ถูกเก็บใน GitHub · Hub V1.1</p>
   </main>
 </div>
 
@@ -131,7 +143,7 @@ h3{margin:0 0 10px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="../js/firebase-config.js"></script>
-<script src="hub-client.js?v=1.0"></script>
+<script src="hub-client.js?v=1.1"></script>
 <script>
 (function () {
   'use strict';
@@ -169,7 +181,7 @@ h3{margin:0 0 10px;font-size:15px}
     if (!p || p.active !== true || p.role !== 'admin') { await auth.signOut(); show('scrLogin'); return say($('lmsg'), 'บัญชีนี้ไม่ใช่ Admin หรือถูกปิดการใช้งาน'); }
     ME = { uid: user.uid, user: p.user, name: p.name || p.user };
     $('whoName').textContent = '👤 ' + ME.name; $('who').hidden = false;
-    show('scrApp'); build(); check();
+    show('scrApp'); build(); check(); stat();
     try { await db.collection('logs').add({ uid: ME.uid, user: ME.user, name: ME.name, role: 'admin', event: 'hub-open', at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
   });
 
@@ -189,6 +201,46 @@ h3{margin:0 0 10px;font-size:15px}
     } catch (e) { set('ck-anon', false, '❌ ' + HUB.explain(e)); help.push('เปิด Authentication → Sign-in method → Anonymous'); }
     var h = $('ck-help'); h.hidden = !help.length; h.textContent = help.length ? 'ที่ต้องตั้งค่าเพิ่ม: ' + help.join(' · ') : '';
   }
+
+  // ---------- ตารางสถานะ: เวอร์ชันในถัง vs ระบบที่ดึงไปแล้ว
+  async function stat() {
+    var tb = $('statBody');
+    var rows = await Promise.all(Object.keys(HUB.SLOTS).map(async function (k) {
+      var cur = await readCur(k).catch(function () { return null; });
+      var pl = cur ? await HUB.pulled(k).catch(function () { return {}; }) : {};
+      return { k: k, cur: cur, pl: pl };
+    }));
+    tb.innerHTML = '';
+    rows.forEach(function (r) {
+      var S = HUB.SLOTS[r.k], c = r.cur, tr = document.createElement('tr');
+      var src = c && c.src ? (esc(c.src.file || '') + '<br><span class="use">Snap ' + HUB.when(c.src.time) + '</span>') : (c ? esc(c.name) : '–');
+      var up = c ? HUB.when(c.at) + '<br><span class="use">' + esc(c.auto ? 'Auto Upload · ' + (c.by || '') : (c.by || '')) + '</span>' : '<span class="use">ยังไม่มีไฟล์</span>';
+      var cons = (HUB.CONSUMERS[r.k] || []).map(function (sys) {
+        var p = r.pl[sys], nm = HUB.SYSNAME[sys] || sys;
+        if (!c) return '<span class="use">' + esc(nm) + ' –</span>';
+        if (!p) return '<span class="s-bad">⏳ ' + esc(nm) + ': ยังไม่เคยดึง</span>';
+        var ok = p.stamp === c.stamp;
+        return '<span class="' + (ok ? 's-ok' : 's-bad') + '">' + (ok ? '✓ ' : '⏳ ') + esc(nm) + ': ' + esc(p.ver || '?') + ' · ' + HUB.when(p.at) + (p.by ? ' · ' + esc(p.by) : '') + (ok ? '' : ' (ล่าสุดคือ ' + esc(c.ver) + ')') + '</span>';
+      }).join('<br>');
+      tr.innerHTML = '<td><span class="tag" style="--c:' + S.c + '">' + r.k.toUpperCase() + '</span><br>' + esc(S.use) + '</td><td><b>' + (c ? esc(c.ver) : '–') + '</b></td><td>' + src + '</td><td>' + up + '</td><td>' + cons + '</td>';
+      tb.appendChild(tr);
+    });
+  }
+  $('btnStat').addEventListener('click', stat);
+  setInterval(function () { if (ME && !document.hidden) stat(); }, 60000);
+
+  // ---------- ชุด Auto Upload สำหรับ Honda Control
+  $('btnKey').addEventListener('click', async function () {
+    var u = auth.currentUser; if (!u) return;
+    try {
+      await u.getIdToken(true);
+      var o = { kind: 'honda-hub-auto', version: 1, apiKey: CFG.apiKey, projectId: CFG.projectId, bucket: CFG.storageBucket || 'honda-dls.firebasestorage.app', user: ME.user, uid: u.uid, refreshToken: u.refreshToken, created: new Date().toISOString() };
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }));
+      a.download = 'HondaHubAuto.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+      $('keyMsg').textContent = '✅ ดาวน์โหลดแล้ว — เปิด Honda Control กด Hub Auto Upload แล้วเลือกไฟล์นี้';
+      try { await db.collection('changes').add({ type: 'admin', action: 'Data Hub auto-upload key', detail: 'HondaHubAuto.json', by: ME.user, at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
+    } catch (e) { $('keyMsg').textContent = 'สร้างไฟล์ไม่ได้: ' + HUB.explain(e); }
+  });
 
   // ---------- การ์ดแต่ละหัวข้อ
   var built = false;
@@ -287,6 +339,7 @@ h3{margin:0 0 10px;font-size:15px}
         type: mainFile ? (mainFile.type || '') : keepMain ? keepMain.type : 'application/json',
         parts: partsOut.length ? partsOut : (isPkg && mainFile && prev && prev.parts ? prev.parts : []),
         pkgVersion: parts.length ? parts[0].version : (prev && prev.pkgVersion) || '',
+        src: { file: mainFile ? mainFile.name : (keepMain && keepMain.src ? keepMain.src.file : ''), time: mainFile && mainFile.lastModified ? new Date(mainFile.lastModified).toISOString() : '' },
         at: new Date().toISOString(), by: ME.user, note: q('note').value.trim()
       };
       var blob = new Blob([JSON.stringify(cur, null, 1)], { type: 'application/json' });
@@ -294,7 +347,7 @@ h3{margin:0 0 10px;font-size:15px}
       await st.ref('hub/' + key + '/current.json').put(blob, { contentType: 'application/json', cacheControl: 'no-cache' });
       try { await db.collection('changes').add({ type: 'admin', action: 'Data Hub upload', detail: key + ' ' + cur.ver + ' · ' + cur.name + (partsOut.length ? ' + ' + partsOut.length + ' package part' : ''), by: ME.user, at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
       bar.value = 100; say(m, '✅ บันทึกเป็น ' + cur.ver + ' แล้ว — ทุกระบบดึงเวอร์ชันนี้ได้ทันที', true);
-      done();
+      done(); stat();
     } catch (e) { say(m, 'อัปโหลดไม่สำเร็จ: ' + HUB.explain(e)); }
     go.disabled = false; setTimeout(function () { bar.hidden = true; }, 1500);
   }

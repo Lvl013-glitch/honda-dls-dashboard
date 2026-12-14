@@ -331,11 +331,12 @@
           let pkg; try { pkg = JSON.parse(got.parts[i].text); } catch (e) { throw new Error(got.parts[i].name + ' is not a data package'); }
           if (!(await apply(pkg, true))) { hubBtn.disabled = false; return; }
         }
+        await HUB.ack('v146', 'v146', got.meta, (APP.profile && APP.profile.user) || '');
         tell(m, 'Done: Data Hub ' + got.meta.ver + ' (' + got.parts.length + ' part) is live. Reloading the dashboard…', true);
         setTimeout(() => location.reload(), 1500);
       } catch (e) { tell(m, 'Data Hub: ' + (window.HUB ? HUB.explain(e) : e.message)); hubBtn.disabled = false; }
     }}, '📥 ดึงจากหลังบ้านกลาง');
-    const loadHub = () => window.HUB ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'hub/hub-client.js?v=1.0'; sc.onload = res; sc.onerror = () => rej(new Error('Data Hub script did not load')); document.head.append(sc); });
+    const loadHub = () => window.HUB ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'hub/hub-client.js?v=1.1'; sc.onload = res; sc.onerror = () => rej(new Error('Data Hub script did not load')); document.head.append(sc); });
     loadHub().then(() => HUB.current('v146')).then((cur) => {
       hubInfo.textContent = 'Data Hub ' + cur.ver + ' · ' + cur.name + (cur.pkgVersion ? ' · package ' + cur.pkgVersion : '') + ' · ' + HUB.when(cur.at) + ' by ' + cur.by + (cur.parts && cur.parts.length ? '' : ' · (no package yet)');
       if (!(cur.parts && cur.parts.length)) hubBtn.disabled = true;

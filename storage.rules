@@ -1,23 +1,28 @@
 rules_version = '2';
-// หลังบ้านกลาง (Data Hub) — Firebase console → Storage → Rules → วางทั้งหมด → Publish
-// อ่าน Firestore users/{uid} เพื่อตรวจว่าเป็น Admin (ครั้งแรก console จะถามสิทธิ์ให้ Storage อ่าน Firestore — กด Allow)
+// Data Hub (honda-dls-dashboard/storage.rules) V1.1
 service firebase.storage {
   match /b/{bucket}/o {
     function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
     function active() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' && profile().active == true; }
     function admin() { return active() && profile().role == 'admin'; }
+    function small() { return request.resource.size < 20 * 1024 && request.resource.contentType.matches('application/json'); }
 
-    // V14.6 (ข้อมูลขาย/สต็อกทั้งประเทศ): อ่านได้เฉพาะผู้ใช้ V14.6 ที่ active
+    // V14.6: active V14.6 users only
     match /hub/v146/{rest=**} {
       allow read: if active();
-      allow create, update: if admin() && request.resource.size < 200 * 1024 * 1024;
+      allow create, update: if admin() && request.resource.size < 400 * 1024 * 1024;
       allow delete: if admin();
     }
-    // Quota / Campaign / NP: หน้าผู้จัดของระบบยอดจองและแคมเปญเข้าแบบ Anonymous ก็อ่านได้
+    // Quota / Campaign / NP / Share by date: any signed-in user (anonymous included)
     match /hub/{slot}/{rest=**} {
       allow read: if request.auth != null && slot != 'v146';
-      allow create, update: if admin() && slot != 'v146' && request.resource.size < 200 * 1024 * 1024;
+      allow create, update: if admin() && slot != 'v146' && request.resource.size < 400 * 1024 * 1024;
       allow delete: if admin() && slot != 'v146';
+    }
+    // Which version each system pulled (written by the systems after a pull)
+    match /hub/{slot}/pulled/{sys} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && small();
     }
   }
 }

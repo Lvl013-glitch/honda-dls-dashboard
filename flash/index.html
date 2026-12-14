@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#cc0c2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Flash Report V17 · Market share</title>
+<title>Flash Report V17.1 · Market share</title>
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -51,7 +51,7 @@ button,input,select{font:inherit}
 </section>
 <div id="scrApp" hidden>
   <div class="hb">
-    <b class="t">Flash Report V17</b>
+    <b class="t">Flash Report V17.1</b>
     <span class="src" id="npInfo">ข้อมูล NP: กำลังโหลดจากหลังบ้านกลาง…</span>
     <span class="sp"></span>
     <button type="button" id="btnReload">🔄 ดึงข้อมูลล่าสุด</button>
@@ -405,8 +405,8 @@ button,input,select{font:inherit}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="../js/firebase-config.js"></script>
-<script src="../hub/hub-client.js?v=1.0"></script>
-<script src="dash-shim.js?v=17"></script>
+<script src="../hub/hub-client.js?v=1.1"></script>
+<script src="dash-shim.js?v=17.1"></script>
 <script>
 (function () {
   'use strict';
@@ -426,8 +426,8 @@ button,input,select{font:inherit}
   $('btnReload').onclick = function () { $('npInfo').textContent = 'ข้อมูล NP: กำลังโหลดจากหลังบ้านกลาง…'; $('npEmpty').hidden = true; FR.reloadNP(); };
   document.addEventListener('fr-np', function (e) {
     var m = e.detail || {};
-    $('npInfo').textContent = 'ข้อมูล NP ' + (m.ver || '') + ' · ' + (m.name || '') + (FR.npSheet ? ' (ชีต ' + FR.npSheet + ')' : '') + ' · อัปโหลด ' + HUB.when(m.at) + (m.by ? ' โดย ' + m.by : '');
-    document.querySelectorAll('.hub-np-name').forEach(function (s) { s.textContent = m.name || 'NP data'; });
+    $('npInfo').textContent = (m.slot === 'share' ? 'Share by date ' : 'ข้อมูล NP ') + (m.ver || '') + ' · ' + (m.name || '') + (FR.npSheet ? ' (ชีต ' + FR.npSheet + ')' : '') + ' · อัปโหลด ' + HUB.when(m.at) + (m.by ? ' โดย ' + m.by : '');
+    document.querySelectorAll('.hub-np-name').forEach(function (s) { s.textContent = (m.name || 'NP data') + (FR.npLevel === 'tr' ? ' (ระดับ TR: ไฟล์นี้ไม่มีรายจังหวัด)' : ''); });
   });
   document.addEventListener('fr-error', function (e) {
     if (!e.detail || e.detail.id !== 'np') return;

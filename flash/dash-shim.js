@@ -1,4 +1,4 @@
-/* Flash Report V17 — ตัวแทน runtime ของแดชบอร์ด (dash.*) สำหรับรันบน GitHub Pages
+/* Flash Report V17.1 — ตัวแทน runtime ของแดชบอร์ด (dash.*) สำหรับรันบน GitHub Pages
    ข้อมูล NP ดึงจากหลังบ้านกลาง (Firebase Storage: hub/np) · ไฟล์อ้างอิง (วันทำการ, แผนที่, ร้าน ZONTES) อยู่ในโฟลเดอร์นี้ */
 (function () {
   'use strict';
@@ -70,12 +70,43 @@
     });
     var out = Object.values(m); out.columns = ['block', 'tr', 'province', 'brand'].concat(keys); return out;
   }
+  // Share by date (Dashboard Design): ชีต Flash report = Block · TR · ปี · เดือน × ยี่ห้อ/ประเภท (ไม่มีจังหวัด → ใช้ TR เป็นพื้นที่ย่อยสุด)
+  var SHARE_BRAND = { HONDA: 'HONDA', YAMAHA: 'YAMAHA', ZONTES: 'ZONTES', VESPA: 'VESPA' };
+  function fromFlashSheet(aoa) {
+    var hi = aoa.findIndex(function (r) { return r && r.some(function (c) { return norm(c) === 'block no'; }) && r.some(function (c) { return norm(c) === 'dim month'; }); });
+    if (hi < 0) return null;
+    var hdr = aoa[hi].map(norm), bi = hdr.indexOf('block no'), ti = hdr.indexOf('tr no'), yi = hdr.indexOf('dim year'), mi = hdr.indexOf('dim month');
+    var brandRow = null;
+    for (var k = hi - 1; k >= 0; k--) { if ((aoa[k] || []).some(function (c) { return String(c).trim().toUpperCase() === 'HONDA'; })) { brandRow = aoa[k]; break; } }
+    if (!brandRow) return null;
+    var cols = [];
+    brandRow.forEach(function (c, j) { var b = String(c || '').trim().toUpperCase(); if (j > mi && b) cols.push([j, SHARE_BRAND[b] || 'OTHER']); });
+    var acc = {}, keys = {}, year = '', lastTr = '';
+    aoa.slice(hi + 1).forEach(function (r) {
+      if (!r) return;
+      var tr = String(r[ti] == null ? '' : r[ti]).trim(), bl = String(r[bi] == null ? '' : r[bi]).trim();
+      if (!tr || !bl || /total/i.test(bl)) return;
+      if (tr !== lastTr) { lastTr = tr; }
+      if (r[yi] !== '' && r[yi] != null) year = String(r[yi]).trim();
+      var mm = /M?(\d{1,2})/i.exec(String(r[mi] || '')); if (!year || !mm) return;
+      var ym = year + '-' + two(mm[1]); if (ym < '2021-01') return; keys[ym] = 1;
+      var prov = 'TR ' + two(tr.replace(/\D/g, ''));
+      cols.forEach(function (c) {
+        var v = Number(String(r[c[0]] == null ? '' : r[c[0]]).replace(/,/g, '')) || 0; if (!v) return;
+        var key = prov + '|' + c[1], o = acc[key] || (acc[key] = { block: two(bl.replace(/\D/g, '')), tr: two(tr.replace(/\D/g, '')), province: prov, brand: c[1] });
+        o[ym] = (o[ym] || 0) + v;
+      });
+    });
+    var out = merge(Object.values(acc), Object.keys(keys)); out.level = 'tr'; return out;
+  }
   function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('โหลด ' + src + ' ไม่ได้')); }; document.head.appendChild(s); }); }
   async function parseNP(file) {
     var name = file.name || '';
     if (/\.csv$/i.test(name)) { var t = await file.text(); var r = fromTable(d3.csvParseRows(t.replace(/^﻿/, ''))); if (!r) throw new Error('ไฟล์ CSV ไม่มีคอลัมน์ province / brand / เดือน'); return r; }
     if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
     var wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+    var fs = wb.SheetNames.find(function (n) { return /^flash report$/i.test(n.trim()); });
+    if (fs) { var fr = fromFlashSheet(XLSX.utils.sheet_to_json(wb.Sheets[fs], { header: 1, raw: true, defval: '' })); if (fr && fr.length) { fr.sheet = fs; return fr; } }
     var names = wb.SheetNames.slice().sort(function (a, b) { return (/np|data|pivot/i.test(b) ? 1 : 0) - (/np|data|pivot/i.test(a) ? 1 : 0); });
     for (var i = 0; i < names.length; i++) {
       var aoa = XLSX.utils.sheet_to_json(wb.Sheets[names[i]], { header: 1, raw: true, defval: '' });
@@ -86,9 +117,16 @@
   var csvRows = async function (url) { var r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' ' + r.status); var rows = d3.csvParse(await r.text()); return rows; };
   var LOADERS = {
     np: async function () {
-      var got = await HUB.file('np');
+      // ใช้ไฟล์ที่อัปโหลดล่าสุดระหว่าง Share by date (Auto Upload จาก Dashboard Design) กับ NP data รายจังหวัด (ส่งเอง)
+      var c = await Promise.all(['share', 'np'].map(function (s) { return HUB.current(s).then(function (m) { return { s: s, m: m }; }, function () { return null; }); }));
+      c = c.filter(Boolean).sort(function (a, b) { return String(b.m.at).localeCompare(String(a.m.at)); });
+      if (!c.length) throw new Error('ยังไม่มีไฟล์ Share by date หรือ NP data ในหลังบ้านกลาง');
+      var slot = c[0].s;
+      var got = await HUB.file(slot);
+      got.meta.slot = slot;
       var rows = await parseNP(got.file);
-      FR.npMeta = got.meta; FR.npSheet = rows.sheet || '';
+      FR.npMeta = got.meta; FR.npSheet = rows.sheet || ''; FR.npLevel = rows.level || 'province';
+      HUB.ack(slot, 'flash', got.meta);
       document.dispatchEvent(new CustomEvent('fr-np', { detail: got.meta }));
       return rows;
     },
