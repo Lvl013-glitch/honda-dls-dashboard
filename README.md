@@ -41,7 +41,7 @@ Upload the new package (`DLS Data Vn.json`) at Management → Data update. The *
 | `v146` | V14_6 DLS and Stock Pivot (.xlsx) + DLS Data package (.json ทุก part) | V14.6 Dashboard (Management → Data update → 📥 ดึงจากหลังบ้านกลาง) |
 | `quota` | Raw data update Quota (.xlsx) | ระบบยอดจอง `2w-wing-win/booking/` (Raw data → 📥) |
 | `camp` | Campaign target / result by code · by owner (.xlsx/.csv) | ระบบแคมเปญ `2w-wing-win/admin/` (นำเข้าข้อมูลร้าน → 📥) |
-| `np` | NP data (.xlsx/.csv) | Flash Report Dashboard |
+| `np` | NP data (.xlsx/.csv: คอลัมน์ Block · TR · Province · Brand + คอลัมน์เดือน) | Flash Report V17 `flash/` (ดึงเองเมื่อเปิดหน้า / ปุ่ม 🔄) |
 
 ตั้งค่าครั้งเดียว:
 1. Storage → Rules → วาง [`storage.rules`](storage.rules) → Publish (กด Allow เมื่อถามสิทธิ์อ่าน Firestore)

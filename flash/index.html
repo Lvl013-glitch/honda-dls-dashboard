@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#cc0c2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Flash Report V17 · Market share</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:"AP HONDA LOOP";src:url(/2w-wing-win/fonts/aphl-400.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"AP HONDA LOOP";src:url(/2w-wing-win/fonts/aphl-700.woff) format("woff");font-weight:700;font-display:swap}
+:root{--font-anthropic-sans:"AP HONDA LOOP","AP Honda Loop",system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif;
+  --color-fg:#141413;--color-fg-muted:#6b6a65;--color-bg:#ffffff;--color-panel:#faf9f5;--color-border-line:#e3e1d8;
+  --cds-text-secondary:#6b6a65;--cds-surface-popover:#ffffff;--cds-shadow-popover:0 6px 24px rgba(0,0,0,.14);--cds-radius:8px;--cds-chart-axis:#b8b6ad;--cds-border:#e3e1d8;
+  font-family:var(--font-anthropic-sans);color:var(--color-fg);background:#f3f2ee}
+*{box-sizing:border-box}body{margin:0}
+button,input,select{font:inherit}
+.dash-select{height:30px;padding:0 8px;border:1px solid var(--color-border-line);border-radius:8px;background:#fff;color:var(--color-fg);font-size:12.5px}
+.dash-skeleton{color:transparent!important;background:linear-gradient(90deg,#eee 0,#f6f6f6 50%,#eee 100%);border-radius:4px}
+.hb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--color-border-line);font-size:13px}
+.hb b.t{color:#cc0c2f;font-size:15px}
+.hb .src{color:var(--color-fg-muted)}
+.hb .sp{margin-left:auto}
+.hb button,.hb a.b{border:1px solid var(--color-border-line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--color-fg);text-decoration:none;font-size:12.5px;font-weight:700}
+.hb .err{color:#c0392b;font-weight:700}
+#dash-root{padding:10px}
+.login{max-width:360px;margin:70px auto;background:#fff;border:1px solid var(--color-border-line);border-radius:16px;padding:22px}
+.login h1{margin:0 0 4px;font-size:20px;color:#cc0c2f}.login p{margin:0 0 12px;font-size:13px;color:var(--color-fg-muted)}
+.login label{display:block;font-size:13px;color:var(--color-fg-muted);margin:10px 0 4px}
+.login input{width:100%;padding:10px 12px;border:1px solid var(--color-border-line);border-radius:10px;font-size:16px}
+.login button{margin-top:14px;width:100%;padding:10px;border:0;border-radius:10px;background:#cc0c2f;color:#fff;font-weight:700;cursor:pointer}
+.msg{font-size:13px;color:#c0392b;margin-top:10px}
+.empty{max-width:640px;margin:30px auto;background:#fff;border:1px dashed #cc0c2f;border-radius:14px;padding:18px;font-size:14px;line-height:1.6}
+@media (max-width:700px){.hb .src{flex-basis:100%}.hb .sp{margin-left:0}#dash-root{padding:4px}}
+</style>
+</head>
+<body>
+<section class="login" id="scrLogin" hidden>
+  <h1>Flash Report</h1>
+  <p>Market share · เข้าด้วย User ID + PIN (บัญชีเดียวกับ V14.6 Dashboard)</p>
+  <form id="fLogin">
+    <label for="lu">User ID</label><input id="lu" autocomplete="username" required>
+    <label for="lp">PIN 6 หลัก</label><input id="lp" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+    <button type="submit">เข้าสู่ระบบ</button>
+    <p class="msg" id="lmsg" hidden></p>
+  </form>
+</section>
+<div id="scrApp" hidden>
+  <div class="hb">
+    <b class="t">Flash Report V17</b>
+    <span class="src" id="npInfo">ข้อมูล NP: กำลังโหลดจากหลังบ้านกลาง…</span>
+    <span class="sp"></span>
+    <button type="button" id="btnReload">🔄 ดึงข้อมูลล่าสุด</button>
+    <a class="b" id="lnkHub" href="../hub/" target="_blank" rel="noopener">หลังบ้านกลาง ↗</a>
+    <span id="who"></span>
+    <button type="button" id="btnOut">ออก</button>
+  </div>
+  <div class="empty" id="npEmpty" hidden></div>
+  <div id="dash-root">
+<style>
+.fr-fit{--fr-market:var(--color-fg);--fr-honda:#cc0c2f;--fr-yamaha:#1f5fd0;--fr-zontes:#6b7280;--fr-vespa:#16a34a;--fr-other:#8b5cf6;
+  position:relative;width:100%;aspect-ratio:16/9;overflow-x:auto;overflow-y:hidden;font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.fr-fit:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;overflow:hidden;background:var(--color-bg)}
+.fr-stage{position:absolute;left:0;top:0;box-sizing:border-box;width:1600px;height:900px;padding:14px 26px 10px;transform-origin:0 0;background:var(--color-bg);
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;font-size:12.5px;line-height:1.35}
+.fr-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:end}
+.fr-kicker{grid-column:1/-1;margin:0;color:var(--color-fg-muted);font-size:12px;font-weight:600;letter-spacing:.01em}
+.fr-title{margin:0;overflow:hidden;font-family:var(--font-anthropic-sans);font-size:30px;font-weight:600;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
+.fr-controls{display:flex;align-items:flex-end;gap:10px}
+.fr-pick{display:flex;flex-direction:column;gap:2px;color:var(--color-fg-muted);font-size:11px;font-weight:500}
+.fr-pick .dash-select{max-width:160px}
+.fr-controls{gap:8px}
+.fr-btn{height:30px;padding:0 12px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-panel);color:var(--color-fg);font:inherit;font-weight:500;white-space:nowrap;cursor:pointer}
+.fr-btn:hover{border-color:var(--color-fg-muted)}
+.fr-export.fr-busy{counter-reset:done var(--done) all var(--all)}
+.fr-export.fr-busy::after{content:" " counter(done) "/" counter(all)}
+.fr-btn-main{border-color:var(--color-fg);background:var(--color-fg);color:var(--color-bg)}
+.fr-lede{grid-column:1/-1;margin:4px 0 0;overflow:hidden;font-size:14px;white-space:nowrap;text-overflow:ellipsis}
+.fr-lede b,.fr-points b,.fr-stat b{color:var(--color-fg);font-weight:600}
+
+.fr-grid{display:grid;grid-template-columns:456px minmax(0,1fr) 456px;gap:18px;min-height:0}
+.fr-col{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0}
+.fr-h2{display:flex;align-items:center;gap:9px;margin:0;font-size:18px;font-weight:600;line-height:1.2;white-space:nowrap}
+.fr-n{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--color-fg);color:var(--color-bg);font-size:12.5px;font-weight:700}
+.fr-sub{margin:-5px 0 0;overflow:hidden;color:var(--color-fg-muted);font-size:11.5px;white-space:nowrap;text-overflow:ellipsis}
+.fr-card{box-sizing:border-box;min-width:0;min-height:0;padding:11px 14px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius,10px)}
+.fr-grow{flex:1 1 0;overflow:hidden}
+.fr-cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.fr-h3{margin:0;font-size:13.5px;font-weight:600;line-height:1.3}
+.fr-tag{overflow:hidden;color:var(--color-fg-muted);font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+.fr-stat{margin:1px 0 0;font-size:12px;overflow:hidden;color:var(--color-fg-muted);white-space:nowrap;text-overflow:ellipsis}
+.fr-note{margin:6px 0 0;color:var(--color-fg-muted);font-size:11px}
+.fr-points p{margin:6px 0 0}
+.fr-fail{margin:0;padding:10px 0;color:var(--color-fg-muted);text-align:left}
+.fr-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:2px}
+
+.fr-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fr-t th{padding:3px 4px;border-bottom:1.5px solid var(--color-fg);color:var(--color-fg-muted);font-weight:500;text-align:right;white-space:nowrap}
+.fr-t td{padding:3px 4px;text-align:right;white-space:nowrap}
+.fr-t th:first-child,.fr-t td:first-child{padding-left:0;text-align:left}
+.fr-t th:last-child,.fr-t td:last-child{padding-right:0}
+.fr-t .fr-cur,.fr-t .fr-big,.fr-t .fr-tot{color:var(--color-fg);font-weight:600}
+.fr-t .fr-trunc{max-width:74px;overflow:hidden;text-overflow:ellipsis}
+.fr-t tbody tr+tr td{border-top:1px solid var(--color-border-line)}
+.fr-matrix th,.fr-matrix td{padding-left:2px;padding-right:2px;font-size:12px}
+.fr-matrix tbody tr+tr td{border-top:0}
+.fr-matrix tbody+tbody tr:first-child td{border-top:1px solid var(--color-border-line)}
+.fr-matrix .fr-lead td{padding-top:3px;padding-bottom:0;font-weight:600;line-height:1.25}
+.fr-matrix .fr-minor td{padding-top:0;padding-bottom:0;color:var(--color-fg-muted);font-size:11px;font-weight:400;line-height:1.2}
+.fr-matrix tbody tr:last-child td{padding-bottom:3px}
+.fr-grow .fr-t td{padding-top:2px;padding-bottom:2px}
+.fr-t .fr-gap{padding-left:8px}
+.fr-dense th,.fr-dense td{padding:1.5px 1.5px;font-size:11.5px}
+.fr-matrix.fr-dense .fr-minor td{font-size:11px}
+.fr-dense .fr-trunc{max-width:58px}
+.fr-xdense th,.fr-xdense td{padding:2px 1px;font-size:10.5px}
+.fr-matrix.fr-xdense .fr-minor td{font-size:10px}
+.fr-total-row td{border-top:1.5px solid var(--color-fg)!important;font-weight:600}
+
+.fr-charts{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:9px;min-height:0}
+.fr-chartcard{display:flex;flex-direction:column}
+.fr-chart{position:relative;flex:1 1 0;min-height:0;margin-top:4px}
+.fr-chart svg{display:block;overflow:visible}
+.fr-chart svg text{font-family:var(--font-anthropic-sans);font-variant-numeric:tabular-nums}
+.fr-bar{fill-opacity:.3}
+.fr-bar.fr-bar-cur{fill-opacity:1}
+.fr-bl{fill:var(--cds-text-secondary,var(--color-fg-muted));font-size:10px}
+.fr-ax{fill:var(--cds-text-secondary,var(--color-fg-muted));font-size:11px}
+.fr-sm{fill:var(--cds-text-secondary,var(--color-fg-muted));font-size:8.5px}
+.fr-rl{fill:var(--cds-text-secondary,var(--color-fg-muted));font-size:8.5px}
+.fr-tiny .fr-bl{font-size:8.5px}
+.fr-tiny .fr-sm{font-size:7.5px}
+.fr-pc{font-size:5.5px}
+.fr-tiny .fr-ax{font-size:9.5px}
+.fr-bl.fr-cur,.fr-ax.fr-cur,.fr-sm.fr-cur{fill:var(--color-fg);font-weight:700}
+.fr-base{stroke:var(--cds-chart-axis,var(--color-fg));stroke-width:1}
+.fr-chart rect:focus{outline:none}
+.fr-chart rect:focus-visible{outline:2px solid var(--color-fg-muted);outline-offset:-2px}
+.fr-tip{position:absolute;z-index:2;padding:6px 9px;pointer-events:none;white-space:nowrap;background:var(--cds-surface-popover,var(--color-panel));border:1px solid var(--cds-border,var(--color-border-line));border-radius:8px;box-shadow:var(--cds-shadow-popover,0 4px 16px rgba(0,0,0,.16))}
+.fr-tip[hidden]{display:none}
+.fr-tip-h{font-weight:600}
+.fr-tip-m{color:var(--cds-text-secondary,var(--color-fg-muted))}
+
+.fr-actual{border:1.5px solid var(--fr-honda);background:color-mix(in srgb,var(--fr-honda) 7%,var(--color-panel))}
+.fr-actual .fr-h3{font-size:16px}
+.fr-hero-line{margin:0;font-weight:600;white-space:nowrap}
+.fr-hero{font-size:24px;font-weight:700;line-height:1}
+.fr-actual .fr-t{margin-top:5px}
+.fr-actual .fr-t th,.fr-actual .fr-t td{padding-left:3px;padding-right:3px}
+.fr-actual .fr-t td{padding-top:3px;padding-bottom:3px}
+.fr-actual .fr-t .fr-big{font-size:13.5px}
+.fr-foot{margin:0;overflow:hidden;color:var(--color-fg-muted);font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+
+/* Page 1: ZONTES network */
+.fr-kickrow{grid-column:1/-1;display:flex;align-items:center;gap:14px;min-width:0}
+.fr-kickrow .fr-kicker{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fr-tabs{flex:none;display:flex;gap:2px;padding:2px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-panel)}
+.fr-tab{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--color-fg-muted);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.fr-tab:hover{color:var(--color-fg)}
+.fr-tab.fr-tab-on{background:var(--color-fg);color:var(--color-bg)}
+.fr-layer{grid-row:2;grid-column:1}
+.fr-layer.fr-off{visibility:hidden}
+.fr-net{display:grid;grid-template-columns:830px minmax(0,1fr);gap:18px;min-height:0}
+.fr-mapcard{position:relative;padding:0;overflow:hidden}
+.fr-map{position:absolute;inset:6px;touch-action:none;cursor:grab}
+.fr-map:active{cursor:grabbing}
+.fr-maplegend{position:absolute;right:10px;bottom:10px;width:236px;padding:8px 10px;border:1px solid var(--color-border-line);border-radius:8px;background:color-mix(in srgb,var(--color-panel) 92%,transparent);pointer-events:none}
+.fr-maplegend .fr-legend{grid-template-columns:auto auto;margin-top:0;justify-content:space-between}
+.fr-maplegend .fr-note{margin:5px 0 0}
+.fr-maplab-gap{fill:#c2410c}
+.fr-map svg{display:block;overflow:hidden;width:100%;height:100%}
+.fr-map svg text{font-family:var(--font-anthropic-sans)}
+.fr-prov{stroke:var(--color-panel);stroke-width:.8;stroke-linejoin:round}
+.fr-prov:hover{stroke:var(--color-fg);stroke-width:1.2}
+.fr-sh0{fill:color-mix(in srgb,var(--color-fg) 5%,var(--color-panel))}
+.fr-sh1{fill:color-mix(in srgb,var(--color-fg) 12%,var(--color-panel))}
+.fr-sh2{fill:color-mix(in srgb,var(--color-fg) 21%,var(--color-panel))}
+.fr-sh3{fill:color-mix(in srgb,var(--color-fg) 32%,var(--color-panel))}
+.fr-sh4{fill:color-mix(in srgb,var(--color-fg) 46%,var(--color-panel))}
+.fr-sh5{fill:color-mix(in srgb,var(--color-fg) 62%,var(--color-panel))}
+.fr-sw.fr-sh0{background:color-mix(in srgb,var(--color-fg) 5%,var(--color-panel))}
+.fr-sw.fr-sh1{background:color-mix(in srgb,var(--color-fg) 12%,var(--color-panel))}
+.fr-sw.fr-sh2{background:color-mix(in srgb,var(--color-fg) 21%,var(--color-panel))}
+.fr-sw.fr-sh3{background:color-mix(in srgb,var(--color-fg) 32%,var(--color-panel))}
+.fr-sw.fr-sh4{background:color-mix(in srgb,var(--color-fg) 46%,var(--color-panel))}
+.fr-sw.fr-sh5{background:color-mix(in srgb,var(--color-fg) 62%,var(--color-panel))}
+.fr-prov.fr-out{fill-opacity:.3}
+.fr-o{stroke:var(--color-panel);stroke-width:1.2}
+.fr-o-dealer{fill:#ea580c}
+.fr-o-excl{fill:#7c3aed}
+.fr-o-exp{fill:#0d9488}
+.fr-o.fr-out{fill-opacity:.3;stroke-opacity:.3}
+.fr-frame{fill:none;stroke:var(--color-fg);stroke-width:1;stroke-dasharray:3 2}
+.fr-maplab{fill:var(--color-fg);font-size:10.5px;font-weight:600;paint-order:stroke;stroke:var(--color-panel);stroke-width:3px;stroke-linejoin:round}
+.fr-legend{display:grid;grid-template-columns:auto auto auto;gap:3px 12px;align-items:center;margin-top:6px}
+.fr-legend b{font-weight:700;text-align:right}
+.fr-ldot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;vertical-align:-1px}
+.fr-ldot.fr-o-dealer{background:#ea580c}
+.fr-ldot.fr-o-excl{background:#7c3aed}
+.fr-ldot.fr-o-exp{background:#0d9488}
+.fr-keys{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px;color:var(--color-fg-muted);font-size:11px}
+.fr-key{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.fr-sw{display:inline-block;width:14px;height:10px;border-radius:2px;border:1px solid var(--color-border-line)}
+.fr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.fr-kpi-l{margin:0;color:var(--color-fg-muted);font-size:11.5px;white-space:nowrap}
+.fr-kpi-v{margin:2px 0 0;font-size:24px;font-weight:700;line-height:1.1}
+.fr-kpi-s{margin:2px 0 0;overflow:hidden;color:var(--color-fg-muted);font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+.fr-net .fr-t td{padding-top:2.5px;padding-bottom:2.5px}
+.fr-gaprow td{background:color-mix(in srgb,#ea580c 9%,transparent)}
+.fr-gaprow td.fr-cur{color:#c2410c}
+.fr-foot span[hidden]{display:none}
+.fr-net [hidden]{display:none!important}
+.fr-stack{position:relative;min-height:0}
+.fr-slot{position:absolute;inset:0}
+.fr-slot.fr-off{visibility:hidden}
+#outlet-list-card,#net-table-card{display:flex;flex-direction:column;overflow:hidden}
+.fr-olist{margin-top:6px}
+.fr-olist.fr-two{display:block;column-count:2;column-gap:18px}
+.fr-olist.fr-two>*{break-inside:avoid}
+.fr-olist{display:flex;flex-direction:column;gap:1px}
+.fr-ogroup{display:flex;align-items:center;gap:6px;margin:6px 0 2px;font-size:11.5px;font-weight:600;color:var(--color-fg-muted)}
+.fr-ogroup:first-child{margin-top:0}
+.fr-oitem{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 6px;align-items:baseline;padding:2px 6px;border-radius:6px;cursor:default}
+.fr-oitem .fr-ldot{margin:0;width:9px;height:9px}
+.fr-oname{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px}
+.fr-ometa{grid-column:2;overflow:hidden;color:var(--color-fg-muted);font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+.fr-olist.fr-tight .fr-oitem{padding:1px 6px}
+.fr-olist.fr-tight .fr-oname{font-size:12px}
+.fr-oitem.fr-hl{background:color-mix(in srgb,var(--color-fg) 9%,transparent)}
+.fr-oitem.fr-hl .fr-oname{font-weight:700}
+.fr-o.fr-hl{stroke:var(--color-fg);stroke-width:3}
+</style>
+
+<div class="fr-fit" id="flash-report">
+  <div class="fr-stage">
+    <header class="fr-top">
+      <div class="fr-kickrow">
+        <div class="fr-tabs" role="group" aria-label="Page"><button class="fr-tab" type="button" data-to="net" id="tab-network">1 · ZONTES Network</button><button class="fr-tab" type="button" data-to="flash" id="tab-flash">2 · Flash Report</button></div>
+        <p class="fr-kicker" data-page="flash">Thailand motorcycle market · Units by brand · Read left to right 1 → 2 → 3</p>
+        <p class="fr-kicker" data-page="net" hidden>ZONTES outlets from zontes.co.th against ZONTES registrations · Read left to right 1 → 2 → 3</p>
+      </div>
+      <h1 class="fr-title" id="net-title" data-page="net" hidden>ZONTES Network: <span data-draw="num" data-source="ctx" data-field="scope_label" data-row="0" data-fmt="text">—</span></h1>
+      <h1 class="fr-title" id="title" data-page="flash"><span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span> Flash Report: <span data-draw="num" data-source="ctx" data-field="scope_label" data-row="0" data-fmt="text">—</span></h1>
+      <div class="fr-controls" id="filters">
+        <label class="fr-pick">From <select class="dash-select" data-draw="month-select" data-role="from" data-source="months" aria-label="First month of the charts"></select></label>
+        <label class="fr-pick">To <select class="dash-select" data-draw="month-select" data-role="to" data-source="months" aria-label="Month reported, last month of the charts"></select></label>
+        <label class="fr-pick">View <select class="dash-select fr-roll" id="view" aria-label="Monthly or cumulative view">
+          <option value="1">Monthly</option>
+          <option value="2">Cumulative 2 months</option>
+          <option value="3">Cumulative 3 months</option>
+          <option value="6">Cumulative 6 months</option>
+          <option value="12">Cumulative 12 months</option>
+        </select></label>
+        <label class="fr-pick">Block <select class="dash-select" data-draw="area-select" data-level="block" data-source="areas" aria-label="Block"></select></label>
+        <label class="fr-pick">TR <select class="dash-select" data-draw="area-select" data-level="tr" data-source="areas" aria-label="TR"></select></label>
+        <label class="fr-pick">Province <select class="dash-select" data-draw="area-select" data-level="province" data-source="areas" aria-label="Province"></select></label>
+        <button class="fr-btn fr-reset" type="button" id="reset">Reset</button>
+        <button class="fr-btn fr-export" type="button" id="export">Export 2K</button>
+        <button class="fr-btn fr-btn-main fr-full" type="button" id="full-screen"><span class="fr-full-on">Full screen</span><span class="fr-full-off" hidden>Exit full screen</span></button>
+      </div>
+      <p class="fr-lede" id="net-headline" data-page="net" hidden><b data-draw="num" data-source="net_sum" data-field="outlets" data-row="0">—</b> ZONTES outlets (Dealer <b data-draw="num" data-source="net_sum" data-field="dealer" data-row="0">—</b> · Exclusive <b data-draw="num" data-source="net_sum" data-field="exclusive" data-row="0">—</b> · Experience <b data-draw="num" data-source="net_sum" data-field="experience" data-row="0">—</b>) in <b data-draw="num" data-source="net_sum" data-field="covered" data-row="0">—</b> of <b data-draw="num" data-source="net_sum" data-field="provinces" data-row="0">—</b> provinces, <b data-draw="num" data-source="net_sum" data-field="gbkk_outlets_pct" data-row="0" data-fmt="pct">—</b> of them in Greater Bangkok. ZONTES registered <b data-draw="num" data-source="net_sum" data-field="units" data-row="0">—</b> units in <span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span>, <b data-draw="num" data-source="net_sum" data-field="per_outlet" data-row="0" data-fmt="num1">—</b> per outlet.</p>
+      <p class="fr-lede" id="headline" data-page="flash">Honda closed <span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span> at <b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=HONDA">—</b> units (<b data-draw="num" data-source="by_brand" data-field="per_day" data-where="brand=HONDA">—</b> per working day): CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=HONDA" data-fmt="idx">—</b>, CLY <b data-draw="num" data-source="by_brand" data-field="yoy_pct" data-where="brand=HONDA" data-fmt="idx">—</b>, share <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=HONDA" data-fmt="pct">—</b>. The market was <b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=MARKET">—</b> units (<b data-draw="num" data-source="by_brand" data-field="per_day" data-where="brand=MARKET">—</b> per working day, <b data-draw="num" data-source="ctx" data-field="working_days" data-row="0">—</b> working days), CLY <b data-draw="num" data-source="by_brand" data-field="yoy_pct" data-where="brand=MARKET" data-fmt="idx">—</b>.</p>
+    </header>
+
+    <div class="fr-grid fr-layer" data-page="flash">
+      <section class="fr-col" id="by-area">
+        <h2 class="fr-h2" id="by-area-title"><span class="fr-n">1</span><span><span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span> by <span data-draw="num" data-source="ctx" data-field="child_word" data-row="0" data-fmt="text">—</span></span></h2>
+        <p class="fr-sub">Units and share in each <span data-draw="num" data-source="ctx" data-field="child_word" data-row="0" data-fmt="text">—</span> · Total = <span data-draw="num" data-source="ctx" data-field="scope_label" data-row="0" data-fmt="text">—</span></p>
+        <div class="fr-card" id="matrix-card">
+          <table class="fr-t fr-matrix" data-draw="child-matrix" id="child-matrix"></table>
+          <p class="fr-note">Each brand: units, CLY (100% = same as last year), share of the area's market.</p>
+        </div>
+        <div class="fr-card fr-grow" id="trend-card">
+          <div class="fr-cardhead">
+            <h3 class="fr-h3">Honda share by <span data-draw="num" data-source="ctx" data-field="child_word" data-row="0" data-fmt="text">—</span></h3>
+            <span class="fr-tag">share of each area's market · latest chart months</span>
+          </div>
+          <table class="fr-t" data-draw="child-trend" data-source="honda_child_trend" data-row-key="area" id="child-trend"></table>
+        </div>
+      </section>
+
+      <section class="fr-col" id="trend">
+        <h2 class="fr-h2" id="trend-title"><span class="fr-n">2</span><span><span data-draw="num" data-source="ctx" data-field="range_label" data-row="0" data-fmt="text">—</span>, <span data-draw="num" data-source="ctx" data-field="view_label" data-row="0" data-fmt="text">—</span></span></h2>
+        <p class="fr-sub">Bar label = units (avg per working day) · Bar height = avg per day · CLM / CLY in units, 100% = no change</p>
+        <div class="fr-charts">
+          <div class="fr-card fr-chartcard" id="card-market">
+            <div class="fr-cardhead"><h3 class="fr-h3">Market</h3><span class="fr-tag" data-draw="num" data-source="by_brand" data-field="rank_note" data-where="brand=MARKET" data-fmt="text">—</span></div>
+            <p class="fr-stat"><b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=MARKET">—</b> units · CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=MARKET" data-fmt="idx">—</b></p>
+            <div class="fr-chart" data-draw="chart" data-brand="MARKET" data-source="trend" id="chart-market">—</div>
+          </div>
+          <div class="fr-card fr-chartcard" id="card-honda">
+            <div class="fr-cardhead"><h3 class="fr-h3">Honda</h3><span class="fr-tag" data-draw="num" data-source="by_brand" data-field="rank_note" data-where="brand=HONDA" data-fmt="text">—</span></div>
+            <p class="fr-stat"><b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=HONDA">—</b> units · CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=HONDA" data-fmt="idx">—</b> · share <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=HONDA" data-fmt="pct">—</b></p>
+            <div class="fr-chart" data-draw="chart" data-brand="HONDA" data-source="trend" id="chart-honda">—</div>
+          </div>
+          <div class="fr-card fr-chartcard" id="card-yamaha">
+            <div class="fr-cardhead"><h3 class="fr-h3">Yamaha</h3><span class="fr-tag" data-draw="num" data-source="by_brand" data-field="rank_note" data-where="brand=YAMAHA" data-fmt="text">—</span></div>
+            <p class="fr-stat"><b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=YAMAHA">—</b> units · CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=YAMAHA" data-fmt="idx">—</b> · share <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=YAMAHA" data-fmt="pct">—</b></p>
+            <div class="fr-chart" data-draw="chart" data-brand="YAMAHA" data-source="trend" id="chart-yamaha">—</div>
+          </div>
+          <div class="fr-card fr-chartcard" id="card-zontes">
+            <div class="fr-cardhead"><h3 class="fr-h3">Zontes</h3><span class="fr-tag" data-draw="num" data-source="by_brand" data-field="rank_note" data-where="brand=ZONTES" data-fmt="text">—</span></div>
+            <p class="fr-stat"><b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=ZONTES">—</b> units · CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=ZONTES" data-fmt="idx">—</b> · share <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=ZONTES" data-fmt="pct">—</b></p>
+            <div class="fr-chart" data-draw="chart" data-brand="ZONTES" data-source="trend" id="chart-zontes">—</div>
+          </div>
+          <div class="fr-card fr-chartcard" id="card-vespa">
+            <div class="fr-cardhead"><h3 class="fr-h3">Vespa</h3><span class="fr-tag" data-draw="num" data-source="by_brand" data-field="rank_note" data-where="brand=VESPA" data-fmt="text">—</span></div>
+            <p class="fr-stat"><b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=VESPA">—</b> units · CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=VESPA" data-fmt="idx">—</b> · share <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=VESPA" data-fmt="pct">—</b></p>
+            <div class="fr-chart" data-draw="chart" data-brand="VESPA" data-source="trend" id="chart-vespa">—</div>
+          </div>
+          <div class="fr-card fr-chartcard" id="card-other">
+            <div class="fr-cardhead"><h3 class="fr-h3">Other</h3><span class="fr-tag" data-draw="num" data-source="by_brand" data-field="rank_note" data-where="brand=OTHER" data-fmt="text">—</span></div>
+            <p class="fr-stat"><b data-draw="num" data-source="by_brand" data-field="units" data-where="brand=OTHER">—</b> units · CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=OTHER" data-fmt="idx">—</b> · share <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=OTHER" data-fmt="pct">—</b></p>
+            <div class="fr-chart" data-draw="chart" data-brand="OTHER" data-source="trend" id="chart-other">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fr-col" id="result">
+        <h2 class="fr-h2" id="result-title"><span class="fr-n">3</span><span>Result vs last year</span></h2>
+        <p class="fr-sub">CLM = vs <span data-draw="num" data-source="ctx" data-field="prev_label" data-row="0" data-fmt="text">—</span> · CLY = vs <span data-draw="num" data-source="ctx" data-field="yoy_label" data-row="0" data-fmt="text">—</span> · 100% = no change</p>
+        <div class="fr-card fr-actual" id="actual">
+          <div class="fr-cardhead">
+            <h3 class="fr-h3">Actual <span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span></h3>
+            <p class="fr-hero-line">Honda <span class="fr-hero" data-draw="num" data-source="by_brand" data-field="units" data-where="brand=HONDA">—</span> units · <span data-draw="num" data-source="by_brand" data-field="share" data-where="brand=HONDA" data-fmt="pct">—</span></p>
+          </div>
+          <table class="fr-t" data-draw="brand-table" data-kind="month" data-source="by_brand" data-row-key="brand" id="actual-table"></table>
+        </div>
+        <div class="fr-card" id="year-to-date">
+          <div class="fr-cardhead">
+            <h3 class="fr-h3">Year to date</h3>
+            <span class="fr-tag">CLY vs <span data-draw="num" data-source="ctx" data-field="ytd_prev_label" data-row="0" data-fmt="text">—</span></span>
+          </div>
+          <table class="fr-t" data-draw="brand-table" data-kind="ytd" data-source="by_brand" data-row-key="brand" id="ytd-table"></table>
+        </div>
+        <div class="fr-card fr-points fr-grow" id="key-points">
+          <h3 class="fr-h3">Key points</h3>
+          <p><b>Honda</b> units: CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=HONDA" data-fmt="idx">—</b>, CLY <b data-draw="num" data-source="by_brand" data-field="yoy_pct" data-where="brand=HONDA" data-fmt="idx">—</b> (<span data-draw="num" data-source="ctx" data-field="yoy_label" data-row="0" data-fmt="text">—</span>: <span data-draw="num" data-source="by_brand" data-field="yoy_units" data-where="brand=HONDA">—</span>).</p>
+          <p><b>Market</b> units: CLM <b data-draw="num" data-source="by_brand" data-field="mom_pct" data-where="brand=MARKET" data-fmt="idx">—</b>, CLY <b data-draw="num" data-source="by_brand" data-field="yoy_pct" data-where="brand=MARKET" data-fmt="idx">—</b> (<span data-draw="num" data-source="ctx" data-field="yoy_label" data-row="0" data-fmt="text">—</span>: <span data-draw="num" data-source="by_brand" data-field="yoy_units" data-where="brand=MARKET">—</span>).</p>
+          <p><b>Per working day</b> (<span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span> <b data-draw="num" data-source="ctx" data-field="working_days" data-row="0">—</b> days, <span data-draw="num" data-source="ctx" data-field="prev_label" data-row="0" data-fmt="text">—</span> <span data-draw="num" data-source="ctx" data-field="prev_working_days" data-row="0">—</span>, <span data-draw="num" data-source="ctx" data-field="yoy_label" data-row="0" data-fmt="text">—</span> <span data-draw="num" data-source="ctx" data-field="yoy_working_days" data-row="0">—</span>): Market <b data-draw="num" data-source="by_brand" data-field="per_day" data-where="brand=MARKET">—</b> (CLM <b data-draw="num" data-source="by_brand" data-field="per_day_mom_pct" data-where="brand=MARKET" data-fmt="idx">—</b>, CLY <b data-draw="num" data-source="by_brand" data-field="per_day_yoy_pct" data-where="brand=MARKET" data-fmt="idx">—</b>), Honda <b data-draw="num" data-source="by_brand" data-field="per_day" data-where="brand=HONDA">—</b> (CLM <b data-draw="num" data-source="by_brand" data-field="per_day_mom_pct" data-where="brand=HONDA" data-fmt="idx">—</b>, CLY <b data-draw="num" data-source="by_brand" data-field="per_day_yoy_pct" data-where="brand=HONDA" data-fmt="idx">—</b>).</p>
+          <p><b>Competitors</b>, share: Yamaha <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=YAMAHA" data-fmt="pct">—</b>, Zontes <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=ZONTES" data-fmt="pct">—</b>, Vespa <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=VESPA" data-fmt="pct">—</b>, Other <b data-draw="num" data-source="by_brand" data-field="share" data-where="brand=OTHER" data-fmt="pct">—</b>.</p>
+          <p class="fr-if-children"><b>By <span data-draw="num" data-source="ctx" data-field="child_word" data-row="0" data-fmt="text">—</span></b>, Honda share is highest in <b data-draw="num" data-source="child_notes" data-field="hi_name" data-row="0" data-fmt="text">—</b> (<b data-draw="num" data-source="child_notes" data-field="hi_share" data-row="0" data-fmt="pct">—</b>) and lowest in <b data-draw="num" data-source="child_notes" data-field="lo_name" data-row="0" data-fmt="text">—</b> (<b data-draw="num" data-source="child_notes" data-field="lo_share" data-row="0" data-fmt="pct">—</b>). It is below last year in <b data-draw="num" data-source="child_notes" data-field="areas_down" data-row="0">—</b> of <b data-draw="num" data-source="child_notes" data-field="areas" data-row="0">—</b>.</p>
+          <p class="fr-if-leaf" hidden>A single province is selected, so there is no area breakdown below it. Clear the Province filter to compare the provinces of its TR.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="fr-net fr-layer fr-off" data-page="net">
+      <section class="fr-col" id="net-map-col">
+        <h2 class="fr-h2" id="net-map-title"><span class="fr-n">1</span><span>Where the outlets are</span></h2>
+        <p class="fr-sub">Dot = outlet · Shade = ZONTES units, <span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span> · Label = outlets · Scroll to zoom, drag to move, double-click to go back</p>
+        <div class="fr-card fr-grow fr-mapcard" id="thailand-card">
+          <div class="fr-map" id="thailand-map" data-draw="net-map" data-source="net_rows th_provinces zontes_outlets"></div>
+          <div class="fr-maplegend" id="net-legend">
+            <div class="fr-legend">
+              <span><i class="fr-ldot fr-o-dealer"></i>Dealer</span><b data-draw="num" data-source="net_sum" data-field="dealer" data-row="0">—</b>
+              <span><i class="fr-ldot fr-o-excl"></i>Exclusive</span><b data-draw="num" data-source="net_sum" data-field="exclusive" data-row="0">—</b>
+              <span><i class="fr-ldot fr-o-exp"></i>Experience</span><b data-draw="num" data-source="net_sum" data-field="experience" data-row="0">—</b>
+            </div>
+            <p class="fr-note">Shade = ZONTES units</p>
+            <div class="fr-keys" data-draw="net-key" data-source="ctx" id="shade-key"></div>
+        </div>
+      </section>
+      <section class="fr-col" id="net-sum-col">
+        <h2 class="fr-h2" id="net-sum-title"><span class="fr-n">2</span><span>Network against ZONTES units</span></h2>
+        <p class="fr-sub">Units = ZONTES registrations, <span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span> · Area: <span data-draw="num" data-source="ctx" data-field="scope_label" data-row="0" data-fmt="text">—</span></p>
+        <div class="fr-kpis" id="net-kpis">
+          <div class="fr-card"><p class="fr-kpi-l">Outlets</p><p class="fr-kpi-v" data-draw="num" data-source="net_sum" data-field="outlets" data-row="0">—</p><p class="fr-kpi-s">in <span data-draw="num" data-source="net_sum" data-field="covered" data-row="0">—</span> of <span data-draw="num" data-source="net_sum" data-field="provinces" data-row="0">—</span> provinces</p></div>
+          <div class="fr-card"><p class="fr-kpi-l">ZONTES units</p><p class="fr-kpi-v" data-draw="num" data-source="net_sum" data-field="units" data-row="0">—</p><p class="fr-kpi-s"><span data-draw="num" data-source="ctx" data-field="label" data-row="0" data-fmt="text">—</span></p></div>
+          <div class="fr-card"><p class="fr-kpi-l">Units per outlet</p><p class="fr-kpi-v" data-draw="num" data-source="net_sum" data-field="per_outlet" data-row="0" data-fmt="num1">—</p><p class="fr-kpi-s">units ÷ outlets in the area</p></div>
+          <div class="fr-card"><p class="fr-kpi-l">Units with no outlet</p><p class="fr-kpi-v" data-draw="num" data-source="net_sum" data-field="units_none_pct" data-row="0" data-fmt="pct">—</p><p class="fr-kpi-s"><span data-draw="num" data-source="net_sum" data-field="units_none" data-row="0">—</span> units in <span data-draw="num" data-source="net_sum" data-field="gaps_with_units" data-row="0">—</span> provinces</p></div>
+        </div>
+        <div class="fr-stack fr-grow">
+          <div class="fr-card fr-when-all fr-slot" id="net-table-card">
+            <div class="fr-cardhead"><h3 class="fr-h3">Provinces</h3><span class="fr-tag" data-draw="net-more" data-source="net_rows" data-max="17">—</span></div>
+            <table class="fr-t" id="net-table" data-draw="net-table" data-source="net_rows" data-max="17"></table>
+            <p class="fr-note">Shaded rows: ZONTES units but no outlet in the province.</p>
+          </div>
+          <div class="fr-card fr-when-prov fr-slot fr-off" id="outlet-list-card">
+            <div class="fr-cardhead"><h3 class="fr-h3">ZONTES outlets in <span data-draw="num" data-source="ctx" data-field="scope_label" data-row="0" data-fmt="text">—</span></h3><span class="fr-tag">Experience → Exclusive → Dealer · point at one to find it on the map</span></div>
+            <div class="fr-olist" id="outlet-list" data-draw="net-list" data-source="zontes_outlets"></div>
+          </div>
+        </div>
+        <div class="fr-card fr-points" id="net-points">
+          <h3 class="fr-h3">Key points</h3>
+          <p class="fr-if-gbkk"><b>Greater Bangkok</b> has <b data-draw="num" data-source="net_sum" data-field="gbkk_outlets" data-row="0">—</b> of <b data-draw="num" data-source="net_sum" data-field="outlets" data-row="0">—</b> outlets and <b data-draw="num" data-source="net_sum" data-field="gbkk_exclusive" data-row="0">—</b> of <b data-draw="num" data-source="net_sum" data-field="exclusive" data-row="0">—</b> Exclusive shops, against <b data-draw="num" data-source="net_sum" data-field="gbkk_units_pct" data-row="0" data-fmt="pct">—</b> of ZONTES units.</p>
+          <p><b>No outlet</b> in <b data-draw="num" data-source="net_sum" data-field="uncovered" data-row="0">—</b> provinces; the ones with most units: <span data-draw="num" data-source="net_sum" data-field="gap_list" data-row="0" data-fmt="text">—</span>.</p>
+          <p><b>Busiest outlets</b>: <span data-draw="num" data-source="net_sum" data-field="busiest" data-row="0" data-fmt="text">—</span>, <b data-draw="num" data-source="net_sum" data-field="busiest_per_outlet" data-row="0" data-fmt="num1">—</b> units per outlet, the most in the area.</p>
+        </div>
+      </section>
+    </div>
+
+    <p class="fr-foot"><span data-page="net" hidden>Outlets: zontes.co.th/dealers on 3 Dec 2026 (7 misspelled provinces merged; 1 outlet with a wrong longitude placed in central Bangkok) · Units: <span class="hub-np-name">NP data (หลังบ้านกลาง)</span> · Greater Bangkok = BKK, Nonthaburi, Pathum Thani, Samut Prakan, Samut Sakhon, Nakhon Pathom</span><span data-page="flash">Source: <span class="hub-np-name">NP data (หลังบ้านกลาง)</span> · Market = all brands incl. Other · Share = brand ÷ market units · CLM / CLY = compare last month / last year, 100% = no change · Cumulative = last N months added up · Working days = Mon–Fri less Thai gov. holidays</span><span class="fr-export-note" hidden> · Export is not available in this view</span><span class="fr-full-note" hidden> · Full screen is blocked in this view: open the dashboard in its own browser tab and press the button again</span></p>
+  </div>
+</div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../hub/hub-client.js?v=1.0"></script>
+<script src="dash-shim.js?v=17"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  firebase.initializeApp(window.FIREBASE_CONFIG || HUB.CFG);
+  var auth = firebase.auth(), db = firebase.firestore(), started = false;
+  var emailOf = function (u, g) { return String(u).trim().toLowerCase() + (g > 0 ? '.g' + g : '') + '@honda-dls.app'; };
+  var genOf = async function (u) { try { var s = await db.doc('logins/' + String(u).trim().toLowerCase()).get(); return s.exists ? Number(s.data().gen) || 0 : 0; } catch (e) { return 0; } };
+  var say = function (t) { $('lmsg').textContent = t; $('lmsg').hidden = !t; };
+  $('fLogin').addEventListener('submit', async function (e) {
+    e.preventDefault(); var u = $('lu').value.trim(), p = $('lp').value.trim();
+    if (!/^\d{6}$/.test(p)) return say('PIN ต้องเป็นตัวเลข 6 หลัก');
+    say('กำลังเข้าสู่ระบบ…');
+    try { await auth.signInWithEmailAndPassword(emailOf(u, await genOf(u)), p); } catch (x) { say('User ID หรือ PIN ไม่ถูกต้อง'); }
+  });
+  $('btnOut').onclick = function () { auth.signOut(); };
+  $('btnReload').onclick = function () { $('npInfo').textContent = 'ข้อมูล NP: กำลังโหลดจากหลังบ้านกลาง…'; $('npEmpty').hidden = true; FR.reloadNP(); };
+  document.addEventListener('fr-np', function (e) {
+    var m = e.detail || {};
+    $('npInfo').textContent = 'ข้อมูล NP ' + (m.ver || '') + ' · ' + (m.name || '') + (FR.npSheet ? ' (ชีต ' + FR.npSheet + ')' : '') + ' · อัปโหลด ' + HUB.when(m.at) + (m.by ? ' โดย ' + m.by : '');
+    document.querySelectorAll('.hub-np-name').forEach(function (s) { s.textContent = m.name || 'NP data'; });
+  });
+  document.addEventListener('fr-error', function (e) {
+    if (!e.detail || e.detail.id !== 'np') return;
+    $('npInfo').innerHTML = '<span class="err">ข้อมูล NP: ' + String(e.detail.message).replace(/[<>&]/g, '') + '</span>';
+    var b = $('npEmpty'); b.hidden = false;
+    b.innerHTML = '<b>ยังแสดง Flash Report ไม่ได้</b><br>' + String(e.detail.message).replace(/[<>&]/g, '') + '<br>Admin อัปโหลดไฟล์ NP (หัวข้อ NP data) ที่ <a href="../hub/" target="_blank" rel="noopener">หลังบ้านกลาง</a> แล้วกด 🔄 ดึงข้อมูลล่าสุด';
+  });
+  function add(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); }); }
+  auth.onAuthStateChanged(async function (user) {
+    if (!user || user.isAnonymous) { $('scrApp').hidden = true; $('scrLogin').hidden = false; return; }
+    var snap = null; try { snap = await db.doc('users/' + user.uid).get(); } catch (e) { /* ไม่มีสิทธิ์ */ }
+    var p = snap && snap.exists ? snap.data() : null;
+    if (!p || p.active !== true) { await auth.signOut(); return say('บัญชีนี้ยังไม่ได้เปิดใช้งาน'); }
+    $('who').textContent = '👤 ' + (p.name || p.user);
+    $('scrLogin').hidden = true; $('scrApp').hidden = false;
+    try { db.collection('logs').add({ uid: user.uid, user: p.user, name: p.name || '', role: p.role, event: 'flash-open', at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
+    if (started) return; started = true;
+    await add('calc.js?v=17'); await add('app.js?v=17'); await add('net.js?v=17');
+    FR.start(); window.dispatchEvent(new Event('resize'));
+  });
+})();
+</script>
+</body>
+</html>

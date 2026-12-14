@@ -1,0 +1,514 @@
+{
+"rows": [
+{
+"ym": "2021-01",
+"weekdays": 21,
+"holidays": 1,
+"working_days": 20,
+"holiday_dates": "1 New Year's Day"
+},
+{
+"ym": "2021-02",
+"weekdays": 20,
+"holidays": 2,
+"working_days": 18,
+"holiday_dates": "12 Special holiday (Chinese New Year); 26 Makha Bucha"
+},
+{
+"ym": "2021-03",
+"weekdays": 23,
+"holidays": 0,
+"working_days": 23,
+"holiday_dates": ""
+},
+{
+"ym": "2021-04",
+"weekdays": 22,
+"holidays": 5,
+"working_days": 17,
+"holiday_dates": "6 Chakri Day; 12 Special holiday (Songkran); 13 Songkran; 14 Songkran; 15 Songkran"
+},
+{
+"ym": "2021-05",
+"weekdays": 21,
+"holidays": 3,
+"working_days": 18,
+"holiday_dates": "4 Coronation Day; 10 Royal Ploughing Ceremony; 26 Visakha Bucha"
+},
+{
+"ym": "2021-06",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "3 Queen's Birthday"
+},
+{
+"ym": "2021-07",
+"weekdays": 22,
+"holidays": 3,
+"working_days": 19,
+"holiday_dates": "26 Substitute for Asalha Bucha; 27 Special holiday (Khao Phansa); 28 King's Birthday"
+},
+{
+"ym": "2021-08",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "12 Queen Mother's Birthday"
+},
+{
+"ym": "2021-09",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "24 Special holiday (Mahidol Day)"
+},
+{
+"ym": "2021-10",
+"weekdays": 21,
+"holidays": 2,
+"working_days": 19,
+"holiday_dates": "13 King Bhumibol Memorial Day; 22 Substitute for Chulalongkorn Day (moved from 25 Oct)"
+},
+{
+"ym": "2021-11",
+"weekdays": 22,
+"holidays": 0,
+"working_days": 22,
+"holiday_dates": ""
+},
+{
+"ym": "2021-12",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "6 Substitute for 5 December; 10 Constitution Day; 31 New Year's Eve"
+},
+{
+"ym": "2022-01",
+"weekdays": 21,
+"holidays": 1,
+"working_days": 20,
+"holiday_dates": "3 Substitute for New Year's Day"
+},
+{
+"ym": "2022-02",
+"weekdays": 20,
+"holidays": 1,
+"working_days": 19,
+"holiday_dates": "16 Makha Bucha"
+},
+{
+"ym": "2022-03",
+"weekdays": 23,
+"holidays": 0,
+"working_days": 23,
+"holiday_dates": ""
+},
+{
+"ym": "2022-04",
+"weekdays": 21,
+"holidays": 4,
+"working_days": 17,
+"holiday_dates": "6 Chakri Day; 13 Songkran; 14 Songkran; 15 Songkran"
+},
+{
+"ym": "2022-05",
+"weekdays": 22,
+"holidays": 3,
+"working_days": 19,
+"holiday_dates": "4 Coronation Day; 13 Royal Ploughing Ceremony; 16 Substitute for Visakha Bucha"
+},
+{
+"ym": "2022-06",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "3 Queen's Birthday"
+},
+{
+"ym": "2022-07",
+"weekdays": 21,
+"holidays": 5,
+"working_days": 16,
+"holiday_dates": "13 Asalha Bucha; 14 Khao Phansa; 15 Special holiday; 28 King's Birthday; 29 Special holiday"
+},
+{
+"ym": "2022-08",
+"weekdays": 23,
+"holidays": 1,
+"working_days": 22,
+"holiday_dates": "12 Queen Mother's Birthday"
+},
+{
+"ym": "2022-09",
+"weekdays": 22,
+"holidays": 0,
+"working_days": 22,
+"holiday_dates": ""
+},
+{
+"ym": "2022-10",
+"weekdays": 21,
+"holidays": 3,
+"working_days": 18,
+"holiday_dates": "13 King Bhumibol Memorial Day; 14 Special holiday; 24 Substitute for Chulalongkorn Day"
+},
+{
+"ym": "2022-11",
+"weekdays": 22,
+"holidays": 0,
+"working_days": 22,
+"holiday_dates": ""
+},
+{
+"ym": "2022-12",
+"weekdays": 22,
+"holidays": 3,
+"working_days": 19,
+"holiday_dates": "5 5 December; 12 Substitute for Constitution Day; 30 Special holiday"
+},
+{
+"ym": "2023-01",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "2 Substitute for New Year's Day"
+},
+{
+"ym": "2023-02",
+"weekdays": 20,
+"holidays": 0,
+"working_days": 20,
+"holiday_dates": ""
+},
+{
+"ym": "2023-03",
+"weekdays": 23,
+"holidays": 1,
+"working_days": 22,
+"holiday_dates": "6 Makha Bucha"
+},
+{
+"ym": "2023-04",
+"weekdays": 20,
+"holidays": 4,
+"working_days": 16,
+"holiday_dates": "6 Chakri Day; 13 Songkran; 14 Songkran; 17 Substitute for Songkran"
+},
+{
+"ym": "2023-05",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "4 Coronation Day; 5 Special holiday; 17 Royal Ploughing Ceremony"
+},
+{
+"ym": "2023-06",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "5 Substitute for Queen's Birthday and Visakha Bucha"
+},
+{
+"ym": "2023-07",
+"weekdays": 21,
+"holidays": 2,
+"working_days": 19,
+"holiday_dates": "28 King's Birthday; 31 Special holiday"
+},
+{
+"ym": "2023-08",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "1 Asalha Bucha; 2 Khao Phansa; 14 Substitute for Queen Mother's Birthday"
+},
+{
+"ym": "2023-09",
+"weekdays": 21,
+"holidays": 0,
+"working_days": 21,
+"holiday_dates": ""
+},
+{
+"ym": "2023-10",
+"weekdays": 22,
+"holidays": 2,
+"working_days": 20,
+"holiday_dates": "13 King Bhumibol Memorial Day; 23 Chulalongkorn Day"
+},
+{
+"ym": "2023-11",
+"weekdays": 22,
+"holidays": 0,
+"working_days": 22,
+"holiday_dates": ""
+},
+{
+"ym": "2023-12",
+"weekdays": 21,
+"holidays": 3,
+"working_days": 18,
+"holiday_dates": "5 5 December; 11 Substitute for Constitution Day; 29 Substitute for New Year's Eve (moved from 2 Jan 2024)"
+},
+{
+"ym": "2024-01",
+"weekdays": 23,
+"holidays": 1,
+"working_days": 22,
+"holiday_dates": "1 New Year's Day"
+},
+{
+"ym": "2024-02",
+"weekdays": 21,
+"holidays": 1,
+"working_days": 20,
+"holiday_dates": "26 Substitute for Makha Bucha"
+},
+{
+"ym": "2024-03",
+"weekdays": 21,
+"holidays": 0,
+"working_days": 21,
+"holiday_dates": ""
+},
+{
+"ym": "2024-04",
+"weekdays": 22,
+"holidays": 4,
+"working_days": 18,
+"holiday_dates": "8 Substitute for Chakri Day; 12 Special holiday (Songkran); 15 Songkran; 16 Substitute for Songkran"
+},
+{
+"ym": "2024-05",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "6 Substitute for Coronation Day; 10 Royal Ploughing Ceremony; 22 Visakha Bucha"
+},
+{
+"ym": "2024-06",
+"weekdays": 20,
+"holidays": 1,
+"working_days": 19,
+"holiday_dates": "3 Queen's Birthday"
+},
+{
+"ym": "2024-07",
+"weekdays": 23,
+"holidays": 2,
+"working_days": 21,
+"holiday_dates": "22 Substitute for Asalha Bucha / Khao Phansa; 29 Substitute for King's Birthday"
+},
+{
+"ym": "2024-08",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "12 Queen Mother's Birthday"
+},
+{
+"ym": "2024-09",
+"weekdays": 21,
+"holidays": 0,
+"working_days": 21,
+"holiday_dates": ""
+},
+{
+"ym": "2024-10",
+"weekdays": 23,
+"holidays": 2,
+"working_days": 21,
+"holiday_dates": "14 Substitute for King Bhumibol Memorial Day; 23 Chulalongkorn Day"
+},
+{
+"ym": "2024-11",
+"weekdays": 21,
+"holidays": 0,
+"working_days": 21,
+"holiday_dates": ""
+},
+{
+"ym": "2024-12",
+"weekdays": 22,
+"holidays": 4,
+"working_days": 18,
+"holiday_dates": "5 5 December; 10 Constitution Day; 30 Special holiday; 31 New Year's Eve"
+},
+{
+"ym": "2025-01",
+"weekdays": 23,
+"holidays": 1,
+"working_days": 22,
+"holiday_dates": "1 New Year's Day"
+},
+{
+"ym": "2025-02",
+"weekdays": 20,
+"holidays": 1,
+"working_days": 19,
+"holiday_dates": "12 Makha Bucha"
+},
+{
+"ym": "2025-03",
+"weekdays": 21,
+"holidays": 0,
+"working_days": 21,
+"holiday_dates": ""
+},
+{
+"ym": "2025-04",
+"weekdays": 22,
+"holidays": 4,
+"working_days": 18,
+"holiday_dates": "7 Substitute for Chakri Day; 14 Songkran; 15 Songkran; 16 Substitute for Songkran"
+},
+{
+"ym": "2025-05",
+"weekdays": 22,
+"holidays": 3,
+"working_days": 19,
+"holiday_dates": "5 Substitute for Coronation Day; 9 Royal Ploughing Ceremony; 12 Substitute for Visakha Bucha"
+},
+{
+"ym": "2025-06",
+"weekdays": 21,
+"holidays": 2,
+"working_days": 19,
+"holiday_dates": "2 Special holiday; 3 Queen's Birthday"
+},
+{
+"ym": "2025-07",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "10 Asalha Bucha; 11 Khao Phansa; 28 King's Birthday"
+},
+{
+"ym": "2025-08",
+"weekdays": 21,
+"holidays": 2,
+"working_days": 19,
+"holiday_dates": "11 Special holiday; 12 Queen Mother's Birthday"
+},
+{
+"ym": "2025-09",
+"weekdays": 22,
+"holidays": 0,
+"working_days": 22,
+"holiday_dates": ""
+},
+{
+"ym": "2025-10",
+"weekdays": 23,
+"holidays": 2,
+"working_days": 21,
+"holiday_dates": "13 King Bhumibol Memorial Day; 23 Chulalongkorn Day"
+},
+{
+"ym": "2025-11",
+"weekdays": 20,
+"holidays": 0,
+"working_days": 20,
+"holiday_dates": ""
+},
+{
+"ym": "2025-12",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "5 5 December; 10 Constitution Day; 31 New Year's Eve"
+},
+{
+"ym": "2026-01",
+"weekdays": 22,
+"holidays": 2,
+"working_days": 20,
+"holiday_dates": "1 New Year's Day; 2 Special holiday"
+},
+{
+"ym": "2026-02",
+"weekdays": 20,
+"holidays": 0,
+"working_days": 20,
+"holiday_dates": ""
+},
+{
+"ym": "2026-03",
+"weekdays": 22,
+"holidays": 1,
+"working_days": 21,
+"holiday_dates": "3 Makha Bucha"
+},
+{
+"ym": "2026-04",
+"weekdays": 22,
+"holidays": 4,
+"working_days": 18,
+"holiday_dates": "6 Chakri Day; 13 Songkran; 14 Songkran; 15 Songkran"
+},
+{
+"ym": "2026-05",
+"weekdays": 21,
+"holidays": 2,
+"working_days": 19,
+"holiday_dates": "4 Coronation Day; 13 Royal Ploughing Ceremony"
+},
+{
+"ym": "2026-06",
+"weekdays": 22,
+"holidays": 2,
+"working_days": 20,
+"holiday_dates": "1 Substitute for Visakha Bucha; 3 Queen's Birthday"
+},
+{
+"ym": "2026-07",
+"weekdays": 23,
+"holidays": 3,
+"working_days": 20,
+"holiday_dates": "28 King's Birthday; 29 Asalha Bucha; 30 Khao Phansa"
+},
+{
+"ym": "2026-08",
+"weekdays": 21,
+"holidays": 1,
+"working_days": 20,
+"holiday_dates": "12 Queen Mother's Birthday"
+},
+{
+"ym": "2026-09",
+"weekdays": 22,
+"holidays": 0,
+"working_days": 22,
+"holiday_dates": ""
+},
+{
+"ym": "2026-10",
+"weekdays": 22,
+"holidays": 2,
+"working_days": 20,
+"holiday_dates": "13 King Bhumibol Memorial Day; 23 Chulalongkorn Day"
+},
+{
+"ym": "2026-11",
+"weekdays": 21,
+"holidays": 0,
+"working_days": 21,
+"holiday_dates": ""
+},
+{
+"ym": "2026-12",
+"weekdays": 23,
+"holidays": 4,
+"working_days": 19,
+"holiday_dates": "7 Substitute for 5 December; 10 Constitution Day; 16 Special holiday (royal cremation ceremony); 31 New Year's Eve"
+}
+],
+"meta": [
+{
+"label": "Rule",
+"value": "Working days = Monday to Friday minus national Thai government holidays (regular, substitute, Royal Ploughing Ceremony and Cabinet special holidays)."
+}
+]
+}
