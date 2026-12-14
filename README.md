@@ -31,3 +31,19 @@ Upload the new package (`DLS Data Vn.json`) at Management → Data update. The *
 - New users get a random 6-digit PIN, shown once to the Admin. A forgotten PIN: **Re-PIN** (Management → Users and PIN) gives a new random PIN and the old one stops working. Users change their own PIN with **Change PIN**.
 - The IP address in User tracking is the public address the browser reports at sign-in (api64.ipify.org, with other services as fallbacks); people on one company network share an address.
 - Install as an app: **Install** button (Chrome/Edge/Android install directly; iPad/iPhone: Safari → Share → Add to Home Screen).
+
+## หลังบ้านกลาง (Data Hub) — `hub/`
+
+อัปโหลดไฟล์ข้อมูลที่เดียว: `https://lvl013-glitch.github.io/honda-dls-dashboard/hub/` (Admin) → เก็บในถัง Firebase Storage `honda-dls.firebasestorage.app` ใต้ `hub/<slot>/` (ทุกเวอร์ชันเก็บไว้ ย้อนกลับได้)
+
+| slot | ไฟล์ | ระบบที่ดึงไปใช้ |
+|---|---|---|
+| `v146` | V14_6 DLS and Stock Pivot (.xlsx) + DLS Data package (.json ทุก part) | V14.6 Dashboard (Management → Data update → 📥 ดึงจากหลังบ้านกลาง) |
+| `quota` | Raw data update Quota (.xlsx) | ระบบยอดจอง `2w-wing-win/booking/` (Raw data → 📥) |
+| `camp` | Campaign target / result by code · by owner (.xlsx/.csv) | ระบบแคมเปญ `2w-wing-win/admin/` (นำเข้าข้อมูลร้าน → 📥) |
+| `np` | NP data (.xlsx/.csv) | Flash Report Dashboard |
+
+ตั้งค่าครั้งเดียว:
+1. Storage → Rules → วาง [`storage.rules`](storage.rules) → Publish (กด Allow เมื่อถามสิทธิ์อ่าน Firestore)
+2. Authentication → Sign-in method → **Anonymous** → Enable (ให้หน้าผู้จัดของระบบยอดจอง/แคมเปญอ่านถังได้)
+3. CORS ของถัง: Google Cloud Shell → อัปโหลด [`cors.json`](cors.json) → `gsutil cors set cors.json gs://honda-dls.firebasestorage.app`

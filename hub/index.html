@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#cc0000">
+<title>หลังบ้านกลาง · Honda Data Hub</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<style>
+@font-face{font-family:"AP HONDA LOOP";src:url(/2w-wing-win/fonts/aphl-400.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"AP HONDA LOOP";src:url(/2w-wing-win/fonts/aphl-700.woff) format("woff");font-weight:700;font-display:swap}
+:root{--red:#cc0000;--ink:#141413;--mut:#6b6a65;--line:#e3e1d8;--bg:#f6f5f1;--ok:#2f7d4f;--warn:#c98a1b;--bad:#c0392b;
+  font-family:"AP HONDA LOOP","AP Honda Loop",system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+header.top{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;color:#fff;background:linear-gradient(115deg,#cc0000 0%,#a30000 55%,#141413 140%);box-shadow:0 6px 24px rgba(204,0,0,.18)}
+.logo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--red);font-weight:700;font-size:20px;flex:none}
+header h1{margin:0;font-size:22px;line-height:1.15}header p{margin:2px 0 0;font-size:13px;opacity:.85}
+.who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.login{max-width:380px;margin:60px auto}
+.login label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+.login input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+.msg{font-size:13px;margin:10px 0 0;color:var(--bad)}.msg.ok{color:var(--ok)}
+.flow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.flow .b{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;background:#fff}
+.flow .b b{display:block;font-size:14px}
+.bucket{text-align:center;border:2px solid var(--red);border-radius:14px;padding:12px 16px;background:#fff5f5}
+.bucket b{font-size:15px}.bucket code{font-size:12px;color:var(--mut)}
+.arrow{font-size:22px;color:var(--red);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.slot{border-top:5px solid var(--c);margin-top:0}
+.slot h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c)}
+.use{font-size:12.5px;color:var(--mut);margin:4px 0 10px}
+.cur{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px;padding:10px 12px;border-radius:10px;background:#faf9f5;border:1px solid var(--line)}
+.cur dt{color:var(--mut)}.cur dd{margin:0;font-weight:600;word-break:break-all}
+.ver{font-size:22px;font-weight:700;color:var(--c)}
+.drop{margin-top:10px;border:2px dashed color-mix(in srgb,var(--c) 45%,#fff);border-radius:12px;padding:14px;text-align:center;font-size:13px;color:var(--mut);cursor:pointer;transition:.15s}
+.drop.on{background:color-mix(in srgb,var(--c) 8%,#fff);border-color:var(--c)}
+.drop b{color:var(--ink)}
+.files{font-size:12.5px;margin:6px 0 0;padding-left:18px;text-align:left;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row input[type=text]{flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+progress{width:100%;height:8px;margin-top:8px;accent-color:var(--c)}
+details.hist{margin-top:10px}details.hist summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.live{color:var(--ok);font-weight:700}
+.chk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chk div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.chk b{display:block;font-size:13.5px;margin-bottom:2px}
+.s-ok{color:var(--ok)}.s-bad{color:var(--bad)}.s-wait{color:var(--mut)}
+.links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.links a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);text-decoration:none;font-size:13px}
+.links a b{display:block;color:var(--red)}
+h3{margin:0 0 10px;font-size:15px}
+.foot{font-size:12px;color:var(--mut);margin-top:16px}
+@media (max-width:860px){.grid,.chk,.links{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}header h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">H</div>
+    <div><h1>หลังบ้านกลาง · Data Hub</h1><p>อัปโหลดข้อมูลที่เดียว → ถัง Firebase → ทุกระบบดึงไปใช้</p></div>
+    <div class="who" id="who" hidden><span id="whoName"></span><button class="btn ghost sm" id="btnFs" type="button">⛶ เต็มจอ</button><button class="btn ghost sm" id="btnOut" type="button">ออกจากระบบ</button></div>
+  </header>
+
+  <section id="scrLogin" class="card login" hidden>
+    <h3>เข้าสู่ระบบ (Admin)</h3>
+    <p class="use">ใช้ User ID และ PIN เดียวกับ V14.6 Dashboard — เฉพาะบัญชี Admin อัปโหลดได้</p>
+    <form id="fLogin">
+      <label for="lu">User ID</label><input id="lu" autocomplete="username" required>
+      <label for="lp">PIN 6 หลัก</label><input id="lp" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+      <div class="row"><button class="btn pri" type="submit">เข้าสู่ระบบ</button></div>
+      <p class="msg" id="lmsg" hidden></p>
+    </form>
+  </section>
+
+  <section id="scrLoading" class="card" style="text-align:center;color:var(--mut)">กำลังเชื่อมต่อ Firebase…</section>
+
+  <main id="scrApp" hidden>
+    <section class="card">
+      <div class="flow">
+        <div class="b"><b>1 · อัปโหลดไฟล์ที่หน้านี้</b>V14_6 · Raw data Quota · Campaign target · NP data</div>
+        <div>
+          <div class="bucket"><b>🪣 ถังข้อมูลกลาง</b><br><code>gs://honda-dls.firebasestorage.app/hub/</code></div>
+        </div>
+        <div class="b"><b>2 · ทั้ง 4 ระบบดึงจากถังนี้</b>กดปุ่ม "📥 ดึงจากหลังบ้านกลาง" ในหน้านำเข้าข้อมูลของแต่ละระบบ</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>สถานะการเชื่อมต่อถัง</h3>
+      <div class="chk">
+        <div><b>ล็อกอิน Admin</b><span id="ck-admin" class="s-wait">…</span></div>
+        <div><b>เขียนลงถัง (Storage Rules)</b><span id="ck-write" class="s-wait">…</span></div>
+        <div><b>อ่านจากถัง (CORS)</b><span id="ck-read" class="s-wait">…</span></div>
+        <div><b>ระบบที่ไม่ใช้ Firebase (Anonymous)</b><span id="ck-anon" class="s-wait">…</span></div>
+      </div>
+      <p class="foot" id="ck-help" hidden></p>
+    </section>
+
+    <div class="grid" id="slots"></div>
+
+    <section class="card">
+      <h3>ลิงก์ระบบที่ดึงข้อมูลจากหลังบ้านกลาง</h3>
+      <div class="links">
+        <a href="../" target="_blank" rel="noopener"><b>V14.6 Dashboard</b>System Management → Data update → 📥 ดึงจากหลังบ้านกลาง</a>
+        <a href="/2w-wing-win/admin/" target="_blank" rel="noopener"><b>ระบบแคมเปญ 2W Wing Win (ผู้จัด)</b>นำเข้าข้อมูลร้าน → 📥 ดึงจากหลังบ้านกลาง</a>
+        <a href="/2w-wing-win/booking/" target="_blank" rel="noopener"><b>ระบบยอดจอง (ผู้จัด)</b>Raw data → 📥 ดึงจากหลังบ้านกลาง</a>
+        <a href="https://claude.ai/artifact/TYhGiW7adNGWPQLovStBzF" target="_blank" rel="noopener"><b>Flash Report Dashboard</b>อัปเดตจากไฟล์ NP ล่าสุดในถัง</a>
+      </div>
+    </section>
+    <p class="foot">ไฟล์ทุกเวอร์ชันเก็บไว้ในถัง ย้อนกลับได้จาก "ประวัติเวอร์ชัน" · ข้อมูลไม่ถูกเก็บใน GitHub · Hub V1.0</p>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="hub-client.js?v=1.0"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var CFG = window.FIREBASE_CONFIG || HUB.CFG, DOMAIN = 'honda-dls.app';
+  firebase.initializeApp(CFG);
+  var auth = firebase.auth(), db = firebase.firestore(), st = firebase.storage();
+  var ME = null;
+  var screens = ['scrLogin', 'scrLoading', 'scrApp'];
+  var show = function (id) { screens.forEach(function (s) { $(s).hidden = s !== id; }); };
+  var say = function (el, t, ok) { el.textContent = t || ''; el.hidden = !t; el.classList.toggle('ok', !!ok); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var size = function (n) { n = +n || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+  var emailOf = function (u, gen) { return String(u).trim().toLowerCase() + (gen > 0 ? '.g' + gen : '') + '@' + DOMAIN; };
+  var genOf = async function (u) { try { var s = await db.doc('logins/' + String(u).trim().toLowerCase()).get(); return s.exists ? Number(s.data().gen) || 0 : 0; } catch (e) { return 0; } };
+  var stamp = function () { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
+  var safe = function (n) { return String(n).replace(/[\\/#?\[\]*]/g, '_'); };
+
+  $('fLogin').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var u = $('lu').value.trim(), p = $('lp').value.trim(), m = $('lmsg');
+    if (!/^\d{6}$/.test(p)) return say(m, 'PIN ต้องเป็นตัวเลข 6 หลัก');
+    say(m, 'กำลังเข้าสู่ระบบ…', true);
+    try { await auth.signInWithEmailAndPassword(emailOf(u, await genOf(u)), p); }
+    catch (e) { say(m, 'User ID หรือ PIN ไม่ถูกต้อง'); }
+  });
+  $('btnOut').addEventListener('click', function () { auth.signOut(); });
+  $('btnFs').addEventListener('click', function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
+
+  auth.onAuthStateChanged(async function (user) {
+    if (!user || user.isAnonymous) { ME = null; $('who').hidden = true; show('scrLogin'); return; }
+    show('scrLoading');
+    var snap = null; try { snap = await db.doc('users/' + user.uid).get(); } catch (e) { /* ไม่มีสิทธิ์ */ }
+    var p = snap && snap.exists ? snap.data() : null;
+    if (!p || p.active !== true || p.role !== 'admin') { await auth.signOut(); show('scrLogin'); return say($('lmsg'), 'บัญชีนี้ไม่ใช่ Admin หรือถูกปิดการใช้งาน'); }
+    ME = { uid: user.uid, user: p.user, name: p.name || p.user };
+    $('whoName').textContent = '👤 ' + ME.name; $('who').hidden = false;
+    show('scrApp'); build(); check();
+    try { await db.collection('logs').add({ uid: ME.uid, user: ME.user, name: ME.name, role: 'admin', event: 'hub-open', at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
+  });
+
+  // ---------- ตรวจการตั้งค่าถัง
+  async function check() {
+    var set = function (id, ok, t) { var el = $(id); el.className = ok === true ? 's-ok' : ok === false ? 's-bad' : 's-wait'; el.textContent = t; };
+    var help = [];
+    set('ck-admin', true, '✅ ' + ME.user);
+    try { await st.ref('hub/_check/ping.txt').putString('ok ' + new Date().toISOString(), 'raw', { contentType: 'text/plain' }); set('ck-write', true, '✅ เขียนได้'); }
+    catch (e) { set('ck-write', false, '❌ ' + HUB.explain(e)); help.push('วาง storage.rules ใน Firebase console → Storage → Rules แล้วกด Publish'); }
+    try { var url = await st.ref('hub/_check/ping.txt').getDownloadURL(); var r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); set('ck-read', true, '✅ อ่านได้'); }
+    catch (e) { set('ck-read', false, '❌ ยังไม่ได้ตั้ง CORS'); help.push('ตั้ง CORS ของถังด้วย cors.json (คำสั่ง gsutil cors set ใน Cloud Shell)'); }
+    try {
+      var a = firebase.apps.find(function (x) { return x.name === 'anon-check'; }) || firebase.initializeApp(CFG, 'anon-check');
+      a.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+      await a.auth().signInAnonymously(); await a.auth().signOut(); set('ck-anon', true, '✅ เปิดแล้ว');
+    } catch (e) { set('ck-anon', false, '❌ ' + HUB.explain(e)); help.push('เปิด Authentication → Sign-in method → Anonymous'); }
+    var h = $('ck-help'); h.hidden = !help.length; h.textContent = help.length ? 'ที่ต้องตั้งค่าเพิ่ม: ' + help.join(' · ') : '';
+  }
+
+  // ---------- การ์ดแต่ละหัวข้อ
+  var built = false;
+  function build() {
+    if (built) return; built = true;
+    var g = $('slots');
+    Object.keys(HUB.SLOTS).forEach(function (k) { g.appendChild(slotCard(k, HUB.SLOTS[k])); });
+  }
+  function slotCard(key, S) {
+    var c = document.createElement('section');
+    c.className = 'card slot'; c.style.setProperty('--c', S.c);
+    var isPkg = key === 'v146';
+    c.innerHTML =
+      '<h2><span class="tag">' + key.toUpperCase() + '</span>' + esc(S.th) + '</h2>' +
+      '<p class="use">ใช้กับ: <b>' + esc(S.use) + '</b> · ไฟล์ ' + esc(S.ext) + '</p>' +
+      '<dl class="cur" data-cur><dt>เวอร์ชัน</dt><dd>กำลังโหลด…</dd></dl>' +
+      '<div class="drop" data-drop tabindex="0"><b>ลากไฟล์มาวาง</b> หรือคลิกเพื่อเลือก' + (isPkg ? '<br>เลือกได้หลายไฟล์: V14_6 (.xlsx) + DLS Data package (.json ทุก part)' : '') + '<ul class="files" data-files></ul></div>' +
+      '<input type="file" hidden data-file ' + (isPkg ? 'multiple accept=".xlsx,.xlsm,.xlsb,.json"' : 'accept=".xlsx,.xlsm,.xls,.csv"') + '>' +
+      '<div class="row"><input type="text" data-note placeholder="หมายเหตุเวอร์ชัน (ไม่บังคับ) เช่น ข้อมูล ณ 14 ธ.ค. 10:00"><button class="btn pri" type="button" data-go disabled>⬆ อัปโหลดเป็นเวอร์ชันใหม่</button></div>' +
+      '<progress data-prog max="100" value="0" hidden></progress><p class="msg" data-msg hidden></p>' +
+      '<details class="hist" data-hist><summary>ประวัติเวอร์ชัน</summary><div data-hbody><p class="use">กำลังโหลด…</p></div></details>';
+    var q = function (s) { return c.querySelector('[data-' + s + ']'); };
+    var picked = [];
+    var pick = function (list) {
+      picked = Array.prototype.slice.call(list || []);
+      if (!isPkg) picked = picked.slice(0, 1);
+      q('files').innerHTML = picked.map(function (f) { return '<li>' + esc(f.name) + ' · ' + size(f.size) + '</li>'; }).join('');
+      q('go').disabled = !picked.length;
+    };
+    q('drop').addEventListener('click', function () { q('file').click(); });
+    q('drop').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); q('file').click(); } });
+    q('file').addEventListener('change', function () { pick(q('file').files); });
+    ['dragenter', 'dragover'].forEach(function (t) { q('drop').addEventListener(t, function (e) { e.preventDefault(); q('drop').classList.add('on'); }); });
+    ['dragleave', 'drop'].forEach(function (t) { q('drop').addEventListener(t, function (e) { e.preventDefault(); q('drop').classList.remove('on'); }); });
+    q('drop').addEventListener('drop', function (e) { pick(e.dataTransfer.files); });
+    q('go').addEventListener('click', function () { upload(key, picked, q, function () { pick([]); q('file').value = ''; q('note').value = ''; load(); }); });
+    q('hist').addEventListener('toggle', function () { if (q('hist').open) history(key, q); });
+    var load = function () { renderCur(key, q); if (q('hist').open) history(key, q); };
+    load();
+    return c;
+  }
+  async function readCur(key) {
+    try { var url = await st.ref('hub/' + key + '/current.json').getDownloadURL(); var r = await fetch(url, { cache: 'no-store' }); return r.ok ? r.json() : null; }
+    catch (e) { if (e && e.code === 'storage/object-not-found') return null; throw e; }
+  }
+  async function renderCur(key, q) {
+    var el = q('cur');
+    try {
+      var cur = await readCur(key);
+      if (!cur) { el.innerHTML = '<dt>เวอร์ชัน</dt><dd>ยังไม่มีไฟล์ — อัปโหลดเวอร์ชันแรกได้เลย</dd>'; return; }
+      el.innerHTML = '<dt>เวอร์ชัน</dt><dd><span class="ver">' + esc(cur.ver) + '</span></dd>' +
+        '<dt>ไฟล์</dt><dd>' + esc(cur.name) + ' · ' + size(cur.size) + '</dd>' +
+        (cur.parts && cur.parts.length ? '<dt>Package</dt><dd>' + cur.parts.length + ' part (' + esc(cur.parts.map(function (p) { return p.name; }).join(', ')) + ')</dd>' : '') +
+        '<dt>อัปโหลด</dt><dd>' + HUB.when(cur.at) + ' โดย ' + esc(cur.by) + '</dd>' +
+        (cur.note ? '<dt>หมายเหตุ</dt><dd>' + esc(cur.note) + '</dd>' : '');
+    } catch (e) { el.innerHTML = '<dt>สถานะ</dt><dd class="s-bad">' + esc(HUB.explain(e)) + '</dd>'; }
+  }
+
+  async function upload(key, files, q, done) {
+    var m = q('msg'), bar = q('prog'), go = q('go');
+    if (!files.length) return;
+    var isPkg = key === 'v146';
+    var main = files.filter(function (f) { return !/\.json$/i.test(f.name); });
+    var pkgs = files.filter(function (f) { return /\.json$/i.test(f.name); });
+    if (!isPkg && main.length !== 1) return say(m, 'เลือกไฟล์ข้อมูล 1 ไฟล์');
+    if (isPkg && main.length > 1) return say(m, 'เลือกไฟล์ V14_6 (.xlsx) ได้ 1 ไฟล์ — package .json เลือกได้หลายไฟล์');
+    // ตรวจ package: ต้องเป็น honda-dls-data และเรียงตาม part
+    var parts = [];
+    for (var i = 0; i < pkgs.length; i++) {
+      try { var j = JSON.parse(await pkgs[i].text()); if (!j || j.kind !== 'honda-dls-data') throw 0; parts.push({ f: pkgs[i], part: Number(j.part) || 1, of: Number(j.parts) || 1, version: j.version || '' }); }
+      catch (e) { return say(m, pkgs[i].name + ' ไม่ใช่ DLS Data package'); }
+    }
+    parts.sort(function (a, b) { return a.part - b.part; });
+    if (parts.length && parts.length !== parts[0].of) return say(m, 'package มี ' + parts[0].of + ' part แต่เลือกมา ' + parts.length + ' ไฟล์ — เลือกให้ครบทุก part');
+    go.disabled = true; bar.hidden = false; bar.value = 0;
+    try {
+      var prev = await readCur(key).catch(function () { return null; });
+      var n = (prev && prev.n || 0) + 1, sp = stamp(), base = 'hub/' + key + '/versions/' + sp + '/';
+      var all = main.concat(parts.map(function (p) { return p.f; })), total = all.reduce(function (t, f) { return t + f.size; }, 0) || 1, sent = 0;
+      var put = function (f) {
+        return new Promise(function (res, rej) {
+          var t = st.ref(base + safe(f.name)).put(f, { contentType: f.type || 'application/octet-stream', customMetadata: { by: ME.user, slot: key, ver: 'V' + n } });
+          t.on('state_changed', function (s) { bar.value = Math.round(((sent + s.bytesTransferred) / total) * 100); say(m, 'กำลังอัปโหลด ' + f.name + ' … ' + bar.value + '%', true); }, rej, function () { sent += f.size; res(base + safe(f.name)); });
+        });
+      };
+      var mainFile = main[0] || null, mainPath = null, partsOut = [];
+      if (mainFile) mainPath = await put(mainFile);
+      for (var k = 0; k < parts.length; k++) partsOut.push({ name: parts[k].f.name, path: await put(parts[k].f), size: parts[k].f.size, part: parts[k].part });
+      // v146 ที่อัปโหลดแค่ package: ใช้ไฟล์ xlsx ของเวอร์ชันก่อนเป็นไฟล์หลักต่อ (และกลับกัน)
+      var keepMain = !mainFile && prev && prev.path ? prev : null;
+      var cur = {
+        slot: key, n: n, ver: 'V' + n, stamp: sp,
+        name: mainFile ? mainFile.name : keepMain ? keepMain.name : (partsOut[0] && partsOut[0].name),
+        path: mainPath || (keepMain ? keepMain.path : partsOut[0] && partsOut[0].path),
+        size: mainFile ? mainFile.size : keepMain ? keepMain.size : (partsOut[0] && partsOut[0].size),
+        type: mainFile ? (mainFile.type || '') : keepMain ? keepMain.type : 'application/json',
+        parts: partsOut.length ? partsOut : (isPkg && mainFile && prev && prev.parts ? prev.parts : []),
+        pkgVersion: parts.length ? parts[0].version : (prev && prev.pkgVersion) || '',
+        at: new Date().toISOString(), by: ME.user, note: q('note').value.trim()
+      };
+      var blob = new Blob([JSON.stringify(cur, null, 1)], { type: 'application/json' });
+      await st.ref(base + 'manifest.json').put(blob, { contentType: 'application/json' });
+      await st.ref('hub/' + key + '/current.json').put(blob, { contentType: 'application/json', cacheControl: 'no-cache' });
+      try { await db.collection('changes').add({ type: 'admin', action: 'Data Hub upload', detail: key + ' ' + cur.ver + ' · ' + cur.name + (partsOut.length ? ' + ' + partsOut.length + ' package part' : ''), by: ME.user, at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
+      bar.value = 100; say(m, '✅ บันทึกเป็น ' + cur.ver + ' แล้ว — ทุกระบบดึงเวอร์ชันนี้ได้ทันที', true);
+      done();
+    } catch (e) { say(m, 'อัปโหลดไม่สำเร็จ: ' + HUB.explain(e)); }
+    go.disabled = false; setTimeout(function () { bar.hidden = true; }, 1500);
+  }
+
+  async function history(key, q) {
+    var box = q('hbody');
+    try {
+      var res = await st.ref('hub/' + key + '/versions').listAll();
+      var dirs = res.prefixes.map(function (p) { return p.name; }).sort().reverse().slice(0, 20);
+      if (!dirs.length) { box.innerHTML = '<p class="use">ยังไม่มีประวัติ</p>'; return; }
+      var cur = await readCur(key).catch(function () { return null; });
+      var rows = await Promise.all(dirs.map(async function (d) {
+        try { var u = await st.ref('hub/' + key + '/versions/' + d + '/manifest.json').getDownloadURL(); var r = await fetch(u, { cache: 'no-store' }); return r.ok ? r.json() : { stamp: d }; }
+        catch (e) { return { stamp: d }; }
+      }));
+      box.innerHTML = '<table><thead><tr><th>เวอร์ชัน</th><th>ไฟล์</th><th>อัปโหลด</th><th></th></tr></thead><tbody></tbody></table>';
+      var tb = box.querySelector('tbody');
+      rows.forEach(function (r) {
+        var live = cur && cur.stamp === r.stamp;
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td><b>' + esc(r.ver || '?') + '</b>' + (live ? ' <span class="live">● ใช้งาน</span>' : '') + '</td>' +
+          '<td>' + esc(r.name || '-') + (r.parts && r.parts.length ? '<br><span class="use">+ ' + r.parts.length + ' package part</span>' : '') + (r.note ? '<br><span class="use">' + esc(r.note) + '</span>' : '') + '</td>' +
+          '<td>' + HUB.when(r.at) + '<br><span class="use">' + esc(r.by || '') + '</span></td><td></td>';
+        var cell = tr.lastChild;
+        if (r.path) { var dl = document.createElement('button'); dl.className = 'btn sm'; dl.textContent = '⬇'; dl.title = 'ดาวน์โหลด'; dl.onclick = async function () { try { window.open(await st.ref(r.path).getDownloadURL(), '_blank'); } catch (e) { alert(HUB.explain(e)); } }; cell.appendChild(dl); }
+        if (!live && r.ver) {
+          var rb = document.createElement('button'); rb.className = 'btn sm'; rb.style.marginLeft = '4px'; rb.textContent = '↩ ใช้เวอร์ชันนี้';
+          rb.onclick = async function () {
+            if (!confirm('ให้ทุกระบบใช้ ' + r.ver + ' (' + r.name + ') แทนเวอร์ชันปัจจุบัน?')) return;
+            try {
+              var c2 = Object.assign({}, r, { n: (cur && cur.n || r.n), rolledBackAt: new Date().toISOString(), rolledBackBy: ME.user });
+              await st.ref('hub/' + key + '/current.json').put(new Blob([JSON.stringify(c2, null, 1)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: 'no-cache' });
+              try { await db.collection('changes').add({ type: 'admin', action: 'Data Hub rollback', detail: key + ' → ' + r.ver, by: ME.user, at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { /* ไม่บังคับ */ }
+              renderCur(key, q); history(key, q);
+            } catch (e) { alert(HUB.explain(e)); }
+          };
+          cell.appendChild(rb);
+        }
+        tb.appendChild(tr);
+      });
+    } catch (e) { box.innerHTML = '<p class="msg">' + esc(HUB.explain(e)) + '</p>'; }
+  }
+})();
+</script>
+</body>
+</html>

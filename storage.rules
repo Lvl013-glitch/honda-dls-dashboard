@@ -1,0 +1,23 @@
+rules_version = '2';
+// หลังบ้านกลาง (Data Hub) — Firebase console → Storage → Rules → วางทั้งหมด → Publish
+// อ่าน Firestore users/{uid} เพื่อตรวจว่าเป็น Admin (ครั้งแรก console จะถามสิทธิ์ให้ Storage อ่าน Firestore — กด Allow)
+service firebase.storage {
+  match /b/{bucket}/o {
+    function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
+    function active() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' && profile().active == true; }
+    function admin() { return active() && profile().role == 'admin'; }
+
+    // V14.6 (ข้อมูลขาย/สต็อกทั้งประเทศ): อ่านได้เฉพาะผู้ใช้ V14.6 ที่ active
+    match /hub/v146/{rest=**} {
+      allow read: if active();
+      allow create, update: if admin() && request.resource.size < 200 * 1024 * 1024;
+      allow delete: if admin();
+    }
+    // Quota / Campaign / NP: หน้าผู้จัดของระบบยอดจองและแคมเปญเข้าแบบ Anonymous ก็อ่านได้
+    match /hub/{slot}/{rest=**} {
+      allow read: if request.auth != null && slot != 'v146';
+      allow create, update: if admin() && slot != 'v146' && request.resource.size < 200 * 1024 * 1024;
+      allow delete: if admin() && slot != 'v146';
+    }
+  }
+}

@@ -267,6 +267,10 @@
       if (!f) return tell(m, 'Choose the package file first.');
       let pkg;
       try { pkg = JSON.parse(await f.text()); } catch (e) { return tell(m, 'That file is not a data package.'); }
+      return apply(pkg);
+    };
+    // One package part into Firestore. noReload: the Data Hub pull reloads once, after its last part.
+    const apply = async (pkg, noReload) => {
       if (!pkg || pkg.kind !== 'honda-dls-data' || !pkg.files || !Object.keys(pkg.files).length) return tell(m, 'That file is not a data package.');
       const part = pkg.parts > 1 ? ' (part ' + pkg.part + ' of ' + pkg.parts + ')' : '';
       const full = !!pkg.files.dealers;
@@ -311,10 +315,33 @@
         const last = !(pkg.parts > 1) || pkg.part === pkg.parts;
         tell(m, 'Done' + part + ': ' + names.length + ' datasets uploaded.' + (last ? ' Reloading the dashboard…' : ' Now upload the next part.'), true);
         file.value = ''; bar.hidden = true;
-        if (last) setTimeout(() => location.reload(), 1500);
-      } catch (e) { tell(m, 'Upload stopped: ' + e.message + '. Upload the same file again to finish.'); }
+        if (last && !noReload) setTimeout(() => location.reload(), 1500);
+        return true;
+      } catch (e) { tell(m, 'Upload stopped: ' + e.message + '. Upload the same file again to finish.'); return false; }
     };
-    c.body.append(h('div', {class: 'ap-row'}, file, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: go}, 'Upload')), bar, m,
+    // หลังบ้านกลาง (Data Hub): ดึง DLS Data package เวอร์ชันปัจจุบันจากถัง Firebase แล้วนำเข้าทุก part ตามลำดับ
+    const hubInfo = h('span', {class: 'mg-hint', text: 'Data Hub: checking the latest version…'});
+    const hubBtn = h('button', {type: 'button', class: 'dx-act dx-primary', onclick: async () => {
+      hubBtn.disabled = true;
+      try {
+        await loadHub();
+        tell(m, 'Downloading the package from the Data Hub…', true);
+        const got = await HUB.parts('v146', (p) => tell(m, 'Downloading from the Data Hub… ' + Math.round(p * 100) + '%', true));
+        for (let i = 0; i < got.parts.length; i++) {
+          let pkg; try { pkg = JSON.parse(got.parts[i].text); } catch (e) { throw new Error(got.parts[i].name + ' is not a data package'); }
+          if (!(await apply(pkg, true))) { hubBtn.disabled = false; return; }
+        }
+        tell(m, 'Done: Data Hub ' + got.meta.ver + ' (' + got.parts.length + ' part) is live. Reloading the dashboard…', true);
+        setTimeout(() => location.reload(), 1500);
+      } catch (e) { tell(m, 'Data Hub: ' + (window.HUB ? HUB.explain(e) : e.message)); hubBtn.disabled = false; }
+    }}, '📥 ดึงจากหลังบ้านกลาง');
+    const loadHub = () => window.HUB ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'hub/hub-client.js?v=1.0'; sc.onload = res; sc.onerror = () => rej(new Error('Data Hub script did not load')); document.head.append(sc); });
+    loadHub().then(() => HUB.current('v146')).then((cur) => {
+      hubInfo.textContent = 'Data Hub ' + cur.ver + ' · ' + cur.name + (cur.pkgVersion ? ' · package ' + cur.pkgVersion : '') + ' · ' + HUB.when(cur.at) + ' by ' + cur.by + (cur.parts && cur.parts.length ? '' : ' · (no package yet)');
+      if (!(cur.parts && cur.parts.length)) hubBtn.disabled = true;
+    }).catch((e) => { hubInfo.textContent = 'Data Hub: ' + (window.HUB ? HUB.explain(e) : e.message); });
+    c.body.append(h('div', {class: 'ap-row hub-row'}, hubBtn, hubInfo, h('a', {href: 'hub/', target: '_blank', rel: 'noopener', class: 'mg-hint', text: 'Open Data Hub ↗'})),
+      h('div', {class: 'ap-row'}, file, h('button', {type: 'button', class: 'dx-act dx-primary', onclick: go}, 'Upload')), bar, m,
       h('p', {class: 'mg-foot', text: 'The package holds the sales, stock and campaign data. It goes only to this project\'s Firestore, which only signed-in users can read; it is never put on GitHub.'}));
     return c.d;
   }
