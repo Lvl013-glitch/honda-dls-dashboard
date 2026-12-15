@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Honda Control</title>
+<meta name="theme-color" content="#080c16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Honda Control">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#080c16;--card:#0e1626;--line:#1c2a44;--txt:#e2e8f0;--mut:#94a3b8;--dim:#475569;--red:#e11d2e;--ok:#22c55e;--okT:#86efac;--okB:#14532d;--bad:#ef4444;--badT:#fca5a5;--badB:#450a0a;--run:#f59e0b;--runT:#fcd34d;--cy:#22d3ee;--cyT:#67e8f9;--cyB:#083344;--teal:#5eead4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 "Leelawadee UI","Sukhumvit Set","Noto Sans Thai",-apple-system,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at top,#0f1b33 0%,var(--bg) 55%) fixed;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 28px}
+.hd{display:flex;align-items:center;gap:12px;padding:6px 0 14px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#e11d2e,#7f0d18);display:grid;place-items:center;font:800 20px system-ui;color:#fff;box-shadow:0 0 16px #e11d2e66;flex:none}
+.hd h1{margin:0;font:800 18px system-ui;letter-spacing:2px}.hd small{display:block;font:11px ui-monospace,Consolas,monospace;color:var(--teal);letter-spacing:1px}
+.clk{margin-left:auto;text-align:right;font:800 22px ui-monospace,Consolas,monospace}.clk span{display:block;font:12px "Leelawadee UI",system-ui;color:var(--mut)}
+.pc{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:20px;margin-top:10px}
+.pc i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.on{background:var(--okB);color:var(--okT)}.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.off{background:var(--badB);color:var(--badT)}.off i{background:var(--bad)}
+.hero{margin:14px 0;padding:16px;border-radius:16px;background:linear-gradient(90deg,#0f2a2a,#101a2e);border:1px solid #14786e;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hero.run{border-color:var(--cy);box-shadow:0 0 20px #22d3ee33}.hero.bad{border-color:#7f1d1d}
+.ring{--p:0;--c:var(--ok);width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#1e293b 0);display:grid;place-items:center;flex:none}
+.ring b{width:48px;height:48px;border-radius:50%;background:#0d1626;display:grid;place-items:center;font:800 14px ui-monospace,Consolas,monospace;color:var(--c)}
+.ht{flex:1;min-width:200px}.ht b{font-size:19px;display:block}.ht div{color:var(--mut);font-size:13px;margin-top:2px}
+.go{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(135deg,#e11d2e,#b0101f);color:#fff;font-weight:700;box-shadow:0 0 16px #e11d2e55;min-width:190px}
+.go span{display:block;font-weight:400;font-size:12px;opacity:.85}
+.go:disabled{opacity:.45;box-shadow:none}
+.note{font-size:13px;margin:-4px 0 12px;padding:9px 12px;border-radius:10px;display:none}
+.note.show{display:block}.note.i{background:var(--cyB);color:var(--cyT)}.note.w{background:#422c08;color:var(--runT)}.note.e{background:var(--badB);color:var(--badT)}.note.o{background:var(--okB);color:var(--okT)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.go{width:100%}.clk span#nxt{font-size:11px}.clk{font-size:18px}.hd h1{font-size:15px}}
+.c{min-width:0;border-radius:16px;background:var(--card);border:1px solid var(--line);padding:13px 14px}
+.c.ok{border-color:#16653488}.c.run{border-color:var(--cy);box-shadow:0 0 14px #22d3ee33}.c.bad{border-color:#7f1d1d}
+.top{display:flex;align-items:center;gap:8px}.no{font:800 13px ui-monospace,Consolas,monospace;color:var(--cy)}.nm{font-weight:700;font-size:16px}
+.chip{margin-left:auto;font-size:11.5px;padding:2px 9px;border-radius:20px;font-weight:700;white-space:nowrap}
+.k-ok{background:var(--okB);color:var(--okT)}.k-run{background:var(--cyB);color:var(--cyT)}.k-bad{background:var(--badB);color:var(--badT)}.k-none{background:#1e293b;color:var(--mut)}
+.big{font:800 30px ui-monospace,Consolas,monospace;margin:8px 0 0}.sub{color:var(--mut);font-size:12.5px}
+.bar{height:6px;border-radius:4px;background:#1e293b;margin:9px 0 4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;transition:width .6s}
+.fl{font:11.5px ui-monospace,Consolas,monospace;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px}
+.one{margin-top:10px;width:100%;border:1px solid var(--line);background:#101a2e;border-radius:10px;padding:8px;font-size:13px}
+.one:disabled{opacity:.45}
+h2{font-size:15px;color:var(--teal);margin:20px 0 8px}
+.hist{border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:2px 10px;padding:9px 12px;border-top:1px solid #16213a;background:var(--card);font-size:13px}
+.row:first-child{border-top:0}.row .t{font-family:ui-monospace,Consolas,monospace;color:var(--mut)}.row .f{grid-column:2/4;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.er{background:#280e14}.row.er .f{color:var(--badT)}
+.rs{align-self:start;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:20px}
+.foot{display:flex;gap:10px;align-items:center;margin-top:16px;color:var(--mut);font-size:12px;flex-wrap:wrap}
+.foot button{margin-left:auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 14px}
+/* login */
+.login{max-width:380px;margin:9vh auto 0;padding:26px 22px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:center}
+.login .logo{margin:0 auto 12px;width:56px;height:56px;font-size:28px}
+.login h1{font:800 20px system-ui;letter-spacing:2px;margin:0}.login p{color:var(--mut);font-size:13px;margin:6px 0 18px}
+.login input{width:100%;margin:6px 0;padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:#0a1220;color:var(--txt);font:inherit;font-size:16px;text-align:center;letter-spacing:1px}
+.login .go{width:100%;margin-top:10px}
+.err{color:var(--badT);font-size:13px;min-height:20px;margin-top:8px}
+.qr{display:none;margin:22px auto 0;max-width:380px;text-align:center;color:var(--mut);font-size:13px}
+.qr.show{display:block}.qr div{background:#fff;padding:12px;border-radius:12px;display:inline-block;margin-bottom:8px}
+.ld{display:grid;place-items:center;height:70vh;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="scr-load" class="ld">กำลังเปิด Honda Control…</div>
+
+<div id="scr-login" hidden>
+  <form class="login" id="f-login" autocomplete="on">
+    <div class="logo">H</div>
+    <h1>HONDA CONTROL</h1>
+    <p>ดูสถานะและสั่งหมุน Pivot จากมือถือ · เฉพาะ Admin</p>
+    <input id="l-user" placeholder="User ID" autocomplete="username" autocapitalize="none" required>
+    <input id="l-pin" placeholder="PIN 6 หลัก" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+    <button class="go" id="l-go">เข้าสู่ระบบ</button>
+    <div class="err" id="l-err"></div>
+  </form>
+  <div class="qr" id="qr"><div id="qr-box"></div><br>สแกนด้วยกล้องมือถือ เพื่อเปิดหน้านี้<br>แล้วกด แชร์ → เพิ่มไปยังหน้าจอโฮม</div>
+</div>
+
+<div id="scr-app" hidden>
+ <div class="wrap">
+  <div class="hd">
+    <div class="logo">H</div>
+    <div><h1>HONDA CONTROL</h1><small id="ver">MOBILE</small></div>
+    <div class="clk"><span id="clk">--:--</span><span id="nxt"></span></div>
+  </div>
+  <div id="pc" class="pc off"><i></i><span>กำลังเชื่อมคอม…</span></div>
+  <div class="hero" id="hero">
+    <div class="ring" id="ring"><b id="ring-t">–</b></div>
+    <div class="ht"><b id="h-big">กำลังอ่านสถานะ…</b><div id="h-sub"></div></div>
+    <button class="go" id="go-all">▶ หมุน Pivot ทั้งหมด<span>สั่งคอมเริ่มหมุนตอนนี้ · 4 ระบบ</span></button>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="grid" id="cards"></div>
+  <h2>ประวัติล่าสุด</h2>
+  <div class="hist" id="hist"></div>
+  <div class="foot"><span id="upd"></span><button id="out">ออกจากระบบ</button></div>
+ </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => ['scr-load', 'scr-login', 'scr-app'].forEach((s) => { $(s).hidden = s !== id; });
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const parse = (s) => { if (!s) return null; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? null : d; };
+  const tw = (d) => { if (!d) return '—'; const t = pad(d.getHours()) + ':' + pad(d.getMinutes()); const n = new Date(); return d.toDateString() === n.toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
+  const tm = (m) => (!m || m < 1) ? 'ไม่ถึง 1 นาที' : Math.round(m) + ' นาที';
+  const DOMAIN = 'honda-dls.app';
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  const auth = firebase.auth(), db = firebase.firestore();
+  let ST = null, beat = null, unsub = [], me = null, cmdState = null;
+
+  // ---- QR บนคอม (เปิดจากปุ่ม มือถือ ใน Honda Control)
+  if ((location.hash === '#qr' || matchMedia('(min-width:900px) and (pointer:fine)').matches) && window.QRCode) {
+    try { new QRCode($('qr-box'), {text: location.origin + location.pathname, width: 200, height: 200}); $('qr').classList.add('show'); } catch (e) {}
+  }
+
+  // ---- ล็อกอิน (บัญชีเดียวกับ V14.6 Dashboard · เฉพาะ Admin)
+  $('f-login').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('l-err').textContent = ''; $('l-go').disabled = true;
+    const u = $('l-user').value.trim().toLowerCase(), pin = $('l-pin').value;
+    try {
+      let gen = 0; try { const s = await db.doc('logins/' + u).get(); gen = s.exists ? Number(s.data().gen) || 0 : 0; } catch (x) {}
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      await auth.signInWithEmailAndPassword(u + (gen > 0 ? '.g' + gen : '') + '@' + DOMAIN, pin);
+      try { localStorage.setItem('hc-user', u); } catch (x) {}
+    } catch (err) { $('l-err').textContent = /too-many/.test(err.code || '') ? 'ลองหลายครั้งเกินไป รอสักครู่' : 'User ID หรือ PIN ไม่ถูกต้อง'; }
+    $('l-go').disabled = false;
+  });
+  try { const lu = localStorage.getItem('hc-user'); if (lu) $('l-user').value = lu; } catch (x) {}
+  $('out').addEventListener('click', () => { unsub.forEach((f) => f()); unsub = []; auth.signOut(); });
+
+  auth.onAuthStateChanged(async (user) => {
+    unsub.forEach((f) => f()); unsub = [];
+    if (!user) { show('scr-login'); return; }
+    show('scr-load');
+    try {
+      const p = await db.doc('users/' + user.uid).get();
+      const d = p.exists ? p.data() : {};
+      if (!(d.active && d.role === 'admin')) { await auth.signOut(); $('l-err').textContent = 'หน้านี้ใช้ได้เฉพาะ Admin'; return; }
+      me = d.user || user.email;
+    } catch (e) { $('l-err').textContent = 'อ่านสิทธิ์ไม่ได้: ' + e.message; await auth.signOut(); return; }
+    show('scr-app');
+    unsub.push(db.doc('control/status').onSnapshot((s) => {
+      if (!s.exists) { ST = null; beat = null; render(); return; }
+      const d = s.data(); beat = d.beat && d.beat.toDate ? d.beat.toDate() : null;
+      try { ST = JSON.parse(d.json || '{}'); } catch (e) { ST = null; }
+      render();
+    }, (e) => note('e', 'อ่านสถานะไม่ได้: ' + e.message)));
+    unsub.push(db.doc('control/command').onSnapshot((s) => { cmdState = s.exists ? s.data() : null; renderCmd(); }));
+  });
+
+  // ---- สั่งหมุน
+  async function send(only, label) {
+    if (!online()) { note('w', 'คอมออฟไลน์อยู่ — เปิดคอมและ Honda Control ก่อน แล้วลองใหม่'); return; }
+    if (ST && ST.busy) { note('w', 'คอมกำลังหมุนอยู่ รอรอบนี้เสร็จก่อน'); return; }
+    if (!confirm('สั่งคอมหมุน Pivot ' + label + ' ตอนนี้?')) return;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try {
+      await db.doc('control/command').set({id, cmd: 'run', only: only || '', state: 'sent', atMs: Date.now(), by: me, at: firebase.firestore.FieldValue.serverTimestamp()});
+      note('i', 'ส่งคำสั่งแล้ว · รอคอมรับคำสั่ง (ไม่เกิน ~15 วินาที)…');
+      setTimeout(() => { if (cmdState && cmdState.id === id && cmdState.state === 'sent') note('w', 'คอมยังไม่รับคำสั่ง — คอมอาจหลับหรือหลุดเน็ต'); }, 45000);
+    } catch (e) { note('e', 'ส่งคำสั่งไม่ได้: ' + e.message); }
+  }
+  $('go-all').addEventListener('click', () => send('', 'ทั้งหมด (4 ระบบ)'));
+  function renderCmd() {
+    const c = cmdState; if (!c || !c.ackAt) return;
+    const age = (Date.now() - (Number(c.atMs) || 0)) / 60000; if (age > 30) return;
+    if (c.state === 'started') note('o', '✓ คอมเริ่มหมุน Pivot แล้ว · ' + (c.only ? c.only : 'ทั้งหมด'));
+    else if (c.state === 'busy') note('w', 'คอมกำลังหมุนรอบอื่นอยู่ — คำสั่งนี้ไม่ได้เริ่ม');
+    else if (c.state === 'expired') note('w', 'คำสั่งเก่าเกินไป คอมไม่ได้ทำ — ลองกดใหม่');
+  }
+  function note(kind, text) { const n = $('note'); n.className = 'note show ' + kind; n.textContent = text; }
+  const online = () => beat && (Date.now() - beat.getTime()) < 150000;
+
+  // ---- แสดงผล
+  function render() {
+    const now = new Date(); $('clk').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const pc = $('pc');
+    if (!ST) { pc.className = 'pc off'; pc.innerHTML = '<i></i><span>ยังไม่เคยได้รับสถานะจากคอม — เปิด Honda Control V4.6 บนคอม</span>'; $('h-big').textContent = 'รอสถานะจากคอม'; $('go-all').disabled = true; return; }
+    const on = online();
+    pc.className = 'pc ' + (on ? 'on' : 'off');
+    pc.innerHTML = '<i></i><span>' + (on ? 'คอมออนไลน์ · ' : 'คอมออฟไลน์ · เห็นล่าสุด ' + tw(beat) + ' · ') + esc(ST.pc || '') + '</span>';
+    $('ver').textContent = 'MOBILE · ' + (ST.ver || '');
+    const sc = ST.sched || {};
+    const nx = parse(sc.next);
+    $('nxt').textContent = sc.on ? (nx ? 'รอบถัดไป ' + tw(nx) + ' · อีก ' + left(nx) : 'อัตโนมัติ: เปิด') : 'อัตโนมัติ: ปิด';
+    // hero
+    const hero = $('hero'), ring = $('ring');
+    if (ST.busy && ST.running) {
+      const r = ST.running, pct = r.avg > 0 ? Math.min(99, Math.round(100 * r.el / r.avg)) : 0;
+      hero.className = 'hero run'; ring.style.setProperty('--p', pct || 25); ring.style.setProperty('--c', 'var(--cy)'); $('ring-t').textContent = pct ? pct + '%' : '…';
+      $('h-big').textContent = 'กำลังหมุน Pivot' + (r.name ? ' · ' + r.name.replace(/^\d+\s/, '') : '');
+      $('h-sub').textContent = 'เริ่ม ' + tw(parse(r.start)) + ' · ผ่านไป ' + tm(r.el) + (r.avg > r.el ? ' · เหลือราว ' + tm(r.avg - r.el) : '');
+    } else if (ST.last) {
+      const ok = ST.last.ok; hero.className = 'hero' + (ok ? '' : ' bad');
+      ring.style.setProperty('--p', 100); ring.style.setProperty('--c', ok ? 'var(--ok)' : 'var(--bad)'); $('ring-t').textContent = ok ? '✓' : '✕';
+      $('h-big').textContent = ok ? '✓ ทุกระบบพร้อม' : '✕ มีปัญหา ' + (ST.last.errors || []).length + ' รายการ';
+      $('h-sub').textContent = 'รอบล่าสุดจบ ' + tw(parse(ST.last.finished));
+    }
+    $('go-all').disabled = !on || ST.busy;
+    // cards
+    $('cards').innerHTML = (ST.cards || []).map((c) => {
+      const tg = c.target || 5; let chip, big, sub, bar, col, tgt;
+      if (c.state === 'run') { chip = '<span class="chip k-run">● กำลังหมุน</span>'; big = c.pct ? c.pct + '%' : tm(c.dur); sub = 'เริ่ม ' + tw(parse(c.start)) + ' · ผ่านไป ' + tm(c.dur); bar = c.pct || Math.min(100, 100 * c.dur / tg); col = 'var(--cy)'; tgt = 'เป้า ≤ ' + tg + ' นาที'; }
+      else if (c.state === 'bad') { chip = '<span class="chip k-bad">✕ มีปัญหา</span>'; big = tw(parse(c.end)); sub = '<span style="color:var(--badT)">' + esc(c.err) + '</span>'; bar = 100; col = 'var(--bad)'; tgt = ''; }
+      else if (c.state === 'ok') { const over = c.dur > tg; chip = '<span class="chip k-ok">✓ พร้อม</span>'; big = tw(parse(c.end)); sub = 'หมุนเสร็จ · ใช้ ' + tm(c.dur); bar = Math.min(100, 100 * c.dur / tg); col = over ? 'var(--run)' : 'var(--ok)'; tgt = over ? '<span style="color:var(--runT)">เกินเป้า (≤ ' + tg + ' นาที)</span>' : 'เป้า ≤ ' + tg + ' นาที ✓'; }
+      else { chip = '<span class="chip k-none">ยังไม่มี</span>'; big = '—'; sub = 'ยังไม่เคยหมุน'; bar = 0; col = 'var(--ok)'; tgt = ''; }
+      return '<div class="c ' + c.state + '"><div class="top"><span class="no">' + esc(c.key) + '</span><span class="nm">' + esc(c.title) + '</span>' + chip + '</div>' +
+        '<div class="big">' + big + '</div><div class="sub">' + sub + '</div><div class="bar"><i style="width:' + bar + '%;background:' + col + '"></i></div><div class="sub">' + tgt + '</div>' +
+        (c.file ? '<div class="fl">' + esc(c.file) + '</div>' : '') + (c.avg ? '<div class="sub">เฉลี่ย 5 รอบล่าสุด ' + tm(c.avg) + '</div>' : '') +
+        '<button class="one" data-only="' + esc(c.only) + '" data-name="' + esc(c.title) + '"' + (!on || ST.busy ? ' disabled' : '') + '>▶ หมุนเฉพาะระบบนี้</button></div>';
+    }).join('');
+    $('cards').querySelectorAll('.one').forEach((b) => b.addEventListener('click', () => send(b.dataset.only, b.dataset.name)));
+    // history
+    $('hist').innerHTML = (ST.history || []).map((h) => {
+      const rs = h.res === 'ok' ? '<span class="rs k-ok">สำเร็จ</span>' : h.res === 'error' ? '<span class="rs k-bad">ไม่สำเร็จ</span>' : '<span class="rs k-none">ข้าม</span>';
+      return '<div class="row' + (h.res === 'error' ? ' er' : '') + '"><span class="t">' + tw(parse(h.end)) + '</span><span>' + esc(h.sys) + ' · ' + tm(h.dur) + ' · ' + esc(h.by) + '</span>' + rs + '<span class="f">' + esc(h.file) + '</span></div>';
+    }).join('') || '<div class="row"><span></span><span>ยังไม่มีประวัติ</span></div>';
+    $('upd').textContent = 'อัปเดตจากคอมล่าสุด ' + (beat ? tw(beat) + ':' + pad(beat.getSeconds()) : '—');
+  }
+  function left(d) { const m = Math.max(0, (d - new Date()) / 60000); return m >= 60 ? Math.floor(m / 60) + ' ชม. ' + Math.round(m % 60) + ' นาที' : Math.ceil(m) + ' นาที'; }
+  setInterval(() => { if (!$('scr-app').hidden) render(); }, 15000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

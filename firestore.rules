@@ -54,6 +54,11 @@ service cloud.firestore {
       allow write: if admin() || (active() && get(me()).data.user == user && request.resource.data.user == user);
     }
 
+    // Honda Control (mobile): PC status and run commands — Admins only (the PC signs in with the Admin auto key).
+    match /control/{doc} {
+      allow read, write: if admin();
+    }
+
     // Change history: Admins only.
     match /changes/{id} {
       allow read, create: if admin();
