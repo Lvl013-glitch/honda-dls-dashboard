@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -111,13 +111,13 @@ details.sec>summary small{font:400 12px "Leelawadee UI",system-ui;letter-spacing
   <form class="login frame" id="f-login" autocomplete="on">
     <div class="logo">H</div>
     <h1>HONDA CONTROL</h1>
-    <p>ดูสถานะและสั่งหมุน Pivot จากมือถือ · เฉพาะ Admin</p><div class="vv" style="margin:-10px 0 12px">SECURE LINK · WEB <span class="wv"></span></div>
+    <p>Remote status &amp; pivot control · Admin only</p><div class="vv" style="margin:-10px 0 12px">SECURE LINK · WEB <span class="wv"></span></div>
     <input id="l-user" placeholder="User ID" autocomplete="username" autocapitalize="none" required>
-    <input id="l-pin" placeholder="PIN 6 หลัก" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
-    <button class="go" id="l-go">เข้าสู่ระบบ</button>
+    <input id="l-pin" placeholder="6-digit PIN" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+    <button class="go" id="l-go">SIGN IN</button>
     <div class="err" id="l-err"></div>
   </form>
-  <div class="qr" id="qr"><div id="qr-box"></div><br>สแกนด้วยกล้องมือถือ เพื่อเปิดหน้านี้<br>แล้วกด แชร์ → เพิ่มไปยังหน้าจอโฮม</div>
+  <div class="qr" id="qr"><div id="qr-box"></div><br>Scan with your phone camera to open this page<br>then Share → Add to Home Screen</div>
 </div>
 
 <div id="scr-app" hidden>
@@ -127,17 +127,17 @@ details.sec>summary small{font:400 12px "Leelawadee UI",system-ui;letter-spacing
     <div><h1>HONDA CONTROL</h1><small id="ver">MOBILE</small></div>
     <div class="clk"><span id="clk">--:--</span><span id="nxt"></span></div>
   </div>
-  <div class="bar2"><div id="pc" class="pc off"><i></i><span>กำลังเชื่อมคอม…</span></div><span class="vv">WEB <span class="wv"></span></span><button class="rf" id="rf" style="margin-left:auto"><b>⟳</b> รีเฟรช / อัปเดตเวอร์ชัน</button></div>
+  <div class="bar2"><div id="pc" class="pc off"><i></i><span>Connecting to PC…</span></div><span class="vv">WEB <span class="wv"></span></span><button class="rf" id="rf" style="margin-left:auto"><b>⟳</b> REFRESH / UPDATE</button></div>
   <div class="hero frame" id="hero"><div class="scan"></div>
     <div class="ring" id="ring"><b id="ring-t">–</b></div>
-    <div class="ht"><b id="h-big">กำลังอ่านสถานะ…</b><div id="h-sub"></div></div>
-    <button class="go" id="go-all">▶ หมุน Pivot ทั้งหมด<span>สั่งคอมเริ่มหมุนตอนนี้ · 4 ระบบ</span></button>
+    <div class="ht"><b id="h-big">Reading status…</b><div id="h-sub"></div></div>
+    <button class="go" id="go-all">▶ REFRESH ALL<span>start on PC now · 4 systems</span></button>
   </div>
   <div class="note" id="note"></div>
   <div class="grid" id="cards"></div>
-  <details class="sec" id="d-steps"><summary>ขั้นตอนการทำงาน <small id="s-steps"></small></summary><div class="hist frame" id="steps"></div></details>
-  <details class="sec" id="d-hist" open><summary>ประวัติล่าสุด <small id="s-hist"></small></summary><div class="hist frame" id="hist"></div></details>
-  <div class="foot"><span id="upd"></span><button id="out">ออกจากระบบ</button></div>
+  <details class="sec" id="d-steps"><summary>PROCESS LOG <small id="s-steps"></small></summary><div class="hist frame" id="steps"></div></details>
+  <details class="sec" id="d-hist" open><summary>RUN HISTORY <small id="s-hist"></small></summary><div class="hist frame" id="hist"></div></details>
+  <div class="foot"><span id="upd"></span><button id="out">SIGN OUT</button></div>
  </div>
 </div>
 
@@ -155,13 +155,13 @@ details.sec>summary small{font:400 12px "Leelawadee UI",system-ui;letter-spacing
   const pad = (n) => String(n).padStart(2, '0');
   const parse = (s) => { if (!s) return null; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? null : d; };
   const tw = (d) => { if (!d) return '—'; const t = pad(d.getHours()) + ':' + pad(d.getMinutes()); const n = new Date(); return d.toDateString() === n.toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
-  const tm = (m) => (!m || m < 1) ? 'ไม่ถึง 1 นาที' : Math.round(m) + ' นาที';
+  const tm = (m) => (!m || m < 1) ? '< 1 min' : Math.round(m) + ' min';
   const DOMAIN = 'honda-dls.app';
-  const WEB_VER = 'M3.0';
+  const WEB_VER = 'M3.1';
   document.querySelectorAll('.wv').forEach((e) => { e.textContent = WEB_VER; });
   // ปุ่มรีเฟรช: ล้างหน้าเก่าที่เครื่องจำไว้ → โหลดเวอร์ชันล่าสุด + สถานะล่าสุดจากคอม
   $('rf').addEventListener('click', async () => {
-    $('rf').classList.add('spin'); note('i', 'กำลังอัปเดตเป็นเวอร์ชันล่าสุด…');
+    $('rf').classList.add('spin'); note('i', 'Updating to the latest version…');
     try { if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.update().catch(() => {}))); } } catch (e) {}
     try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
     location.replace(location.pathname + '?v=' + Date.now());
@@ -184,7 +184,7 @@ details.sec>summary small{font:400 12px "Leelawadee UI",system-ui;letter-spacing
       await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       await auth.signInWithEmailAndPassword(u + (gen > 0 ? '.g' + gen : '') + '@' + DOMAIN, pin);
       try { localStorage.setItem('hc-user', u); } catch (x) {}
-    } catch (err) { $('l-err').textContent = /too-many/.test(err.code || '') ? 'ลองหลายครั้งเกินไป รอสักครู่' : 'User ID หรือ PIN ไม่ถูกต้อง'; }
+    } catch (err) { $('l-err').textContent = /too-many/.test(err.code || '') ? 'Too many attempts. Please wait.' : 'Invalid User ID or PIN'; }
     $('l-go').disabled = false;
   });
   try { const lu = localStorage.getItem('hc-user'); if (lu) $('l-user').value = lu; } catch (x) {}
@@ -197,38 +197,38 @@ details.sec>summary small{font:400 12px "Leelawadee UI",system-ui;letter-spacing
     try {
       const p = await db.doc('users/' + user.uid).get();
       const d = p.exists ? p.data() : {};
-      if (!(d.active && d.role === 'admin')) { await auth.signOut(); $('l-err').textContent = 'หน้านี้ใช้ได้เฉพาะ Admin'; return; }
+      if (!(d.active && d.role === 'admin')) { await auth.signOut(); $('l-err').textContent = 'Admin accounts only'; return; }
       me = d.user || user.email;
-    } catch (e) { $('l-err').textContent = 'อ่านสิทธิ์ไม่ได้: ' + e.message; await auth.signOut(); return; }
+    } catch (e) { $('l-err').textContent = 'Cannot read permissions: ' + e.message; await auth.signOut(); return; }
     show('scr-app');
     unsub.push(db.doc('control/status').onSnapshot((s) => {
       if (!s.exists) { ST = null; beat = null; render(); return; }
       const d = s.data(); beat = d.beat && d.beat.toDate ? d.beat.toDate() : null;
       try { ST = JSON.parse(d.json || '{}'); } catch (e) { ST = null; }
       render();
-    }, (e) => note('e', 'อ่านสถานะไม่ได้: ' + e.message)));
+    }, (e) => note('e', 'Cannot read status: ' + e.message)));
     unsub.push(db.doc('control/command').onSnapshot((s) => { cmdState = s.exists ? s.data() : null; renderCmd(); }));
   });
 
   // ---- สั่งหมุน
   async function send(only, label) {
-    if (!online()) { note('w', 'คอมออฟไลน์อยู่ — เปิดคอมและ Honda Control ก่อน แล้วลองใหม่'); return; }
-    if (ST && ST.busy) { note('w', 'คอมกำลังหมุนอยู่ รอรอบนี้เสร็จก่อน'); return; }
-    if (!confirm('สั่งคอมหมุน Pivot ' + label + ' ตอนนี้?')) return;
+    if (!online()) { note('w', 'PC is offline. Turn on the PC and Honda Control, then try again.'); return; }
+    if (ST && ST.busy) { note('w', 'PC is already running. Wait for it to finish.'); return; }
+    if (!confirm('Start pivot refresh on PC now: ' + label + '?')) return;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     try {
       await db.doc('control/command').set({id, cmd: 'run', only: only || '', state: 'sent', atMs: Date.now(), by: me, at: firebase.firestore.FieldValue.serverTimestamp()});
-      note('i', 'ส่งคำสั่งแล้ว · รอคอมรับคำสั่ง (ไม่เกิน ~15 วินาที)…');
-      setTimeout(() => { if (cmdState && cmdState.id === id && cmdState.state === 'sent') note('w', 'คอมยังไม่รับคำสั่ง — คอมอาจหลับหรือหลุดเน็ต'); }, 45000);
-    } catch (e) { note('e', 'ส่งคำสั่งไม่ได้: ' + e.message); }
+      note('i', 'Command sent · waiting for PC (up to ~15 s)…');
+      setTimeout(() => { if (cmdState && cmdState.id === id && cmdState.state === 'sent') note('w', 'PC has not picked up the command. It may be asleep or offline.'); }, 45000);
+    } catch (e) { note('e', 'Cannot send command: ' + e.message); }
   }
-  $('go-all').addEventListener('click', () => send('', 'ทั้งหมด (4 ระบบ)'));
+  $('go-all').addEventListener('click', () => send('', 'ALL (4 systems)'));
   function renderCmd() {
     const c = cmdState; if (!c || !c.ackAt) return;
     const age = (Date.now() - (Number(c.atMs) || 0)) / 60000; if (age > 30) return;
-    if (c.state === 'started') note('o', '✓ คอมเริ่มหมุน Pivot แล้ว · ' + (c.only ? c.only : 'ทั้งหมด'));
-    else if (c.state === 'busy') note('w', 'คอมกำลังหมุนรอบอื่นอยู่ — คำสั่งนี้ไม่ได้เริ่ม');
-    else if (c.state === 'expired') note('w', 'คำสั่งเก่าเกินไป คอมไม่ได้ทำ — ลองกดใหม่');
+    if (c.state === 'started') note('o', '✓ PC started refresh · ' + (c.only ? c.only : 'ALL'));
+    else if (c.state === 'busy') note('w', 'PC is busy with another run. This command was not started.');
+    else if (c.state === 'expired') note('w', 'Command expired. Please try again.');
   }
   function note(kind, text) { const n = $('note'); n.className = 'note show ' + kind; n.textContent = text; }
   const online = () => beat && (Date.now() - beat.getTime()) < 150000;
@@ -237,67 +237,68 @@ details.sec>summary small{font:400 12px "Leelawadee UI",system-ui;letter-spacing
   function render() {
     const now = new Date(); $('clk').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
     const pc = $('pc');
-    if (!ST) { pc.className = 'pc off'; pc.innerHTML = '<i></i><span>ยังไม่เคยได้รับสถานะจากคอม — เปิด Honda Control V4.6 บนคอม</span>'; $('h-big').textContent = 'รอสถานะจากคอม'; $('go-all').disabled = true; return; }
+    if (!ST) { pc.className = 'pc off'; pc.innerHTML = '<i></i><span>No status from PC yet. Open Honda Control on the PC.</span>'; $('h-big').textContent = 'Waiting for PC status'; $('go-all').disabled = true; return; }
     const on = online();
     pc.className = 'pc ' + (on ? 'on' : 'off');
-    pc.innerHTML = '<i></i><span>' + (on ? 'คอมออนไลน์ · ' : 'คอมออฟไลน์ · เห็นล่าสุด ' + tw(beat) + ' · ') + esc(ST.pc || '') + '</span>';
+    pc.innerHTML = '<i></i><span>' + (on ? 'PC ONLINE · ' : 'PC OFFLINE · last seen ' + tw(beat) + ' · ') + esc(ST.pc || '') + '</span>';
     $('ver').textContent = 'MOBILE // PC ' + (ST.ver || '') + ' · WEB ' + WEB_VER;
     const sc = ST.sched || {};
     const nx = parse(sc.next);
-    $('nxt').textContent = sc.on ? (nx ? 'รอบถัดไป ' + tw(nx) + ' · อีก ' + left(nx) : 'อัตโนมัติ: เปิด') : 'อัตโนมัติ: ปิด';
+    $('nxt').textContent = sc.on ? (nx ? 'Next run ' + tw(nx) + ' · in ' + left(nx) : 'Auto: ON') : 'Auto: OFF';
     // hero
     const hero = $('hero'), ring = $('ring');
     if (ST.busy && ST.running) {
       const r = ST.running, pct = r.avg > 0 && r.el < r.avg ? Math.min(99, Math.round(100 * r.el / r.avg)) : 0;
       hero.className = 'hero run'; ring.style.setProperty('--p', pct || 25); ring.style.setProperty('--c', 'var(--red)'); $('ring-t').textContent = pct ? pct + '%' : '…';
-      $('h-big').textContent = 'กำลังหมุน Pivot' + (r.name ? ' · ' + r.name.replace(/^\d+\s/, '') : '');
-      $('h-sub').textContent = 'เริ่ม ' + tw(parse(r.start)) + ' · ผ่านไป ' + tm(r.el) + (r.avg > r.el ? ' · เหลือราว ' + tm(r.avg - r.el) : r.avg > 0 ? ' · นานกว่าปกติ (ปกติ ~' + tm(r.avg) + ') ยังทำงานอยู่' : '');
+      $('h-big').textContent = 'Refreshing pivots' + (r.name ? ' · ' + r.name.replace(/^\d+\s/, '') : '');
+      $('h-sub').textContent = 'Started ' + tw(parse(r.start)) + ' · elapsed ' + tm(r.el) + (r.avg > r.el ? ' · ~' + tm(r.avg - r.el) : r.avg > 0 ? ' · longer than usual (~' + tm(r.avg) + ') still working' : '');
     } else if (ST.last) {
       const ok = ST.last.ok; hero.className = 'hero' + (ok ? '' : ' bad');
       ring.style.setProperty('--p', 100); ring.style.setProperty('--c', ok ? 'var(--red)' : 'var(--bad)'); $('ring-t').textContent = ok ? '✓' : '✕';
-      $('h-big').textContent = ok ? '✓ ทุกระบบพร้อม' : '✕ มีปัญหา ' + (ST.last.errors || []).length + ' รายการ';
-      $('h-sub').textContent = 'รอบล่าสุดจบ ' + tw(parse(ST.last.finished));
+      $('h-big').textContent = ok ? '✓ ALL SYSTEMS READY' : '✕ ERRORS: ' + (ST.last.errors || []).length + '';
+      $('h-sub').textContent = 'Last run finished ' + tw(parse(ST.last.finished));
     }
     $('go-all').disabled = !on || ST.busy;
     // cards
     $('cards').innerHTML = (ST.cards || []).map((c) => {
       const tg = c.target || 5; let chip, big, sub, bar, col, tgt;
-      if (c.state === 'run') { chip = '<span class="chip k-run">● กำลังหมุน</span>'; big = c.pct ? c.pct + '%' : tm(c.dur); sub = 'เริ่ม ' + tw(parse(c.start)) + ' · ผ่านไป ' + tm(c.dur) + (!c.pct && c.avg && c.dur >= c.avg ? ' · <span style="color:var(--runT)">นานกว่าปกติ</span>' : ''); bar = c.pct || Math.min(100, 100 * c.dur / tg); col = 'var(--red)'; tgt = 'เป้า ≤ ' + tg + ' นาที'; }
-      else if (c.state === 'bad') { chip = '<span class="chip k-bad">✕ มีปัญหา</span>'; big = tw(parse(c.end)); sub = '<span style="color:var(--badT)">' + esc(c.err) + '</span>'; bar = 100; col = 'var(--bad)'; tgt = ''; }
-      else if (c.state === 'ok') { const over = c.dur > tg; chip = '<span class="chip k-ok">✓ พร้อม</span>'; big = tw(parse(c.end)); sub = 'หมุนเสร็จ · ใช้ ' + tm(c.dur); bar = Math.min(100, 100 * c.dur / tg); col = over ? 'var(--run)' : 'var(--red)'; tgt = over ? '<span style="color:var(--runT)">เกินเป้า (≤ ' + tg + ' นาที)</span>' : 'เป้า ≤ ' + tg + ' นาที ✓'; }
-      else { chip = '<span class="chip k-none">ยังไม่มี</span>'; big = '—'; sub = 'ยังไม่เคยหมุน'; bar = 0; col = 'var(--ok)'; tgt = ''; }
+      if (c.state === 'run') { chip = '<span class="chip k-run">● RUNNING</span>'; big = c.pct ? c.pct + '%' : tm(c.dur); sub = 'Started ' + tw(parse(c.start)) + ' · elapsed ' + tm(c.dur) + (!c.pct && c.avg && c.dur >= c.avg ? ' · <span style="color:var(--runT)">longer than usual</span>' : ''); bar = c.pct || Math.min(100, 100 * c.dur / tg); col = 'var(--red)'; tgt = 'Target ≤ ' + tg + ' min'; }
+      else if (c.state === 'bad') { chip = '<span class="chip k-bad">✕ ERROR</span>'; big = tw(parse(c.end)); sub = '<span style="color:var(--badT)">' + esc(c.err) + '</span>'; bar = 100; col = 'var(--bad)'; tgt = ''; }
+      else if (c.state === 'ok') { const over = c.dur > tg; chip = '<span class="chip k-ok">✓ READY</span>'; big = tw(parse(c.end)); sub = 'Completed · ' + tm(c.dur); bar = Math.min(100, 100 * c.dur / tg); col = over ? 'var(--run)' : 'var(--red)'; tgt = over ? '<span style="color:var(--runT)">Over target (≤ ' + tg + ' min)</span>' : 'Target ≤ ' + tg + ' min ✓'; }
+      else { chip = '<span class="chip k-none">NO DATA</span>'; big = '—'; sub = 'Never run'; bar = 0; col = 'var(--ok)'; tgt = ''; }
       return '<div class="c frame ' + c.state + '"><div class="top"><span class="no">' + esc(c.key) + '</span><span class="nm">' + esc(c.title) + '</span>' + chip + '</div>' +
         '<div class="big">' + big + '</div><div class="sub">' + sub + '</div><div class="bar"><i style="width:' + bar + '%;background:' + col + ';color:' + col + '"></i></div><div class="sub">' + tgt + '</div>' +
-        (c.file ? '<div class="fl">' + esc(c.file) + '</div>' : '') + (c.avg ? '<div class="sub">เฉลี่ย 5 รอบล่าสุด ' + tm(c.avg) + '</div>' : '') +
-        '<button class="one" data-only="' + esc(c.only) + '" data-name="' + esc(c.title) + '"' + (!on || ST.busy ? ' disabled' : '') + '>▶ หมุนเฉพาะระบบนี้</button></div>';
+        (c.file ? '<div class="fl">' + esc(c.file) + '</div>' : '') + (c.avg ? '<div class="sub">Avg of last 5 runs ' + tm(c.avg) + '</div>' : '') +
+        '<button class="one" data-only="' + esc(c.only) + '" data-name="' + esc(c.title) + '"' + (!on || ST.busy ? ' disabled' : '') + '>▶ REFRESH THIS SYSTEM</button></div>';
     }).join('');
     $('cards').querySelectorAll('.one').forEach((b) => b.addEventListener('click', () => send(b.dataset.only, b.dataset.name)));
     // history
     $('hist').innerHTML = (ST.history || []).map((h) => {
-      const rs = h.res === 'ok' ? '<span class="rs k-ok">สำเร็จ</span>' : h.res === 'error' ? '<span class="rs k-bad">ไม่สำเร็จ</span>' : '<span class="rs k-none">ข้าม</span>';
-      return '<div class="row' + (h.res === 'error' ? ' er' : '') + '"><span class="t">' + tw(parse(h.end)) + '</span><span>' + esc(h.sys) + ' · ' + tm(h.dur) + ' · ' + esc(h.by) + '</span>' + rs + '<span class="f">' + esc(h.file) + '</span></div>';
-    }).join('') || '<div class="row"><span></span><span>ยังไม่มีประวัติ</span></div>';
+      const rs = h.res === 'ok' ? '<span class="rs k-ok">OK</span>' : h.res === 'error' ? '<span class="rs k-bad">FAILED</span>' : '<span class="rs k-none">SKIPPED</span>';
+      return '<div class="row' + (h.res === 'error' ? ' er' : '') + '"><span class="t">' + tw(parse(h.end)) + '</span><span>' + esc(h.sys) + ' · ' + tm(h.dur) + ' · ' + esc(trg(h.by)) + '</span>' + rs + '<span class="f">' + esc(h.file) + '</span></div>';
+    }).join('') || '<div class="row"><span></span><span>No history yet</span></div>';
     // ขั้นตอนการทำงาน
-    const KT = {copy: 'คัดลอก', open: 'เปิดไฟล์', link: 'เชื่อมลิงก์', pivot: 'หมุน Pivot', read: 'อ่านข้อมูล', calc: 'คำนวณสูตร', write: 'เขียนค่า', save: 'บันทึก', macro: 'มาโคร'};
-    const fs = (x) => x < 60 ? Math.round(x) + ' วิ' : Math.floor(x / 60) + ':' + pad(Math.floor(x % 60)) + ' นาที';
+    const KT = {copy: 'COPY', open: 'OPEN', link: 'LINK', pivot: 'PIVOT', read: 'READ', calc: 'CALC', write: 'WRITE', save: 'SAVE', macro: 'MACRO'};
+    const fs = (x) => x < 60 ? Math.round(x) + ' s' : Math.floor(x / 60) + ':' + pad(Math.floor(x % 60)) + ' min';
     const pg = ST.prog, stepsEl = $('steps');
     if (pg && pg.steps && pg.steps.length) {
       const base = beat || new Date();
       const cur = pg.steps.find((x) => x.state === 'run');
       if (ST.busy && !stepsOpenedByUser && !$('d-steps').open) { $('d-steps').open = true; }
-      $('s-steps').textContent = cur ? '· กำลัง: ' + cur.label : '· รอบล่าสุด ' + pg.steps.length + ' ขั้น · จบ ' + tw(parse(pg.finished));
+      $('s-steps').textContent = cur ? '· NOW: ' + cur.label : '· last run ' + pg.steps.length + ' steps · finished ' + tw(parse(pg.finished));
       stepsEl.innerHTML = pg.steps.map((x, i) => {
         const sec = x.state === 'run' ? Math.max(0, (Date.now() - (parse(x.start) || base).getTime()) / 1000) : x.sec;
-        const stt = x.state === 'run' ? '<span class="rs k-run">● กำลังทำ</span>' : x.state === 'error' ? '<span class="rs k-bad">✕</span>' : '<span class="rs k-ok">✓</span>';
+        const stt = x.state === 'run' ? '<span class="rs k-run">● RUNNING</span>' : x.state === 'error' ? '<span class="rs k-bad">✕</span>' : '<span class="rs k-ok">✓</span>';
         return '<div class="st ' + x.state + '"><span class="n">' + (i + 1) + '</span><span><span class="tag k-' + esc(x.kind) + '">' + esc(KT[x.kind] || x.kind) + '</span>' + esc(x.label) + '</span>' + stt +
-          '<span class="m">' + esc(String(x.sys || '').replace(/^\d+\s/, '')) + ' · เริ่ม ' + (parse(x.start) ? pad(parse(x.start).getHours()) + ':' + pad(parse(x.start).getMinutes()) + ':' + pad(parse(x.start).getSeconds()) : '') + ' · <span class="sv">' + fs(sec) + '</span></span></div>';
+          '<span class="m">' + esc(String(x.sys || '').replace(/^\d+\s/, '')) + ' · start ' + (parse(x.start) ? pad(parse(x.start).getHours()) + ':' + pad(parse(x.start).getMinutes()) + ':' + pad(parse(x.start).getSeconds()) : '') + ' · <span class="sv">' + fs(sec) + '</span></span></div>';
       }).join('');
       const r = stepsEl.querySelector('.st.run'); if (r && $('d-steps').open && ST.busy) r.scrollIntoView({block: 'nearest'});
-    } else { $('s-steps').textContent = '· ยังไม่มี (เริ่มบันทึกตั้งแต่ V4.9)'; stepsEl.innerHTML = ''; }
-    $('s-hist').textContent = '· ' + (ST.history || []).length + ' รายการล่าสุด';
-    $('upd').textContent = 'อัปเดตจากคอมล่าสุด ' + (beat ? tw(beat) + ':' + pad(beat.getSeconds()) : '—');
+    } else { $('s-steps').textContent = '· no data yet'; stepsEl.innerHTML = ''; }
+    $('s-hist').textContent = '· ' + (ST.history || []).length + ' recent runs';
+    $('upd').textContent = 'Last update from PC ' + (beat ? tw(beat) + ':' + pad(beat.getSeconds()) : '—');
   }
-  function left(d) { const m = Math.max(0, (d - new Date()) / 60000); return m >= 60 ? Math.floor(m / 60) + ' ชม. ' + Math.round(m % 60) + ' นาที' : Math.ceil(m) + ' นาที'; }
+  function trg(t) { return String(t || '').replace(/ · หมุน Pivot/, '').replace(/อัตโนมัติ/, 'AUTO').replace(/กดเอง/, 'MANUAL').replace(/มือถือ/, 'MOBILE').replace(/จาก Log/, 'FROM LOG'); }
+  function left(d) { const m = Math.max(0, (d - new Date()) / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + Math.round(m % 60) + ' min' : Math.ceil(m) + ' min'; }
   let stepsOpenedByUser = false;
   $('d-steps').querySelector('summary').addEventListener('click', () => { stepsOpenedByUser = true; });
   setInterval(() => { if (!$('scr-app').hidden) render(); }, 5000);
