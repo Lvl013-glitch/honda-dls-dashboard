@@ -51,6 +51,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .one{margin-top:10px;width:100%;border:1px solid var(--line);background:#101a2e;border-radius:10px;padding:8px;font-size:13px}
 .one:disabled{opacity:.45}
 h2{font-size:15px;color:var(--teal);margin:20px 0 8px}
+details.sec{margin-top:18px}details.sec>summary{list-style:none;cursor:pointer;font-size:15px;font-weight:700;color:var(--teal);padding:6px 0;display:flex;gap:8px;align-items:center}
+details.sec>summary::-webkit-details-marker{display:none}details.sec>summary::before{content:'▸';display:inline-block;transition:transform .2s}details.sec[open]>summary::before{transform:rotate(90deg)}
+details.sec>summary small{font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{display:grid;grid-template-columns:26px 1fr auto;gap:2px 10px;padding:8px 12px;border-top:1px solid #16213a;background:var(--card);font-size:13px;align-items:start}
+.st:first-child{border-top:0}.st .n{font:12px ui-monospace,Consolas,monospace;color:var(--dim)}.st .m{grid-column:2/4;color:var(--mut);font-size:11.5px}
+.st.run{background:var(--cyB)}.st.error{background:#280e14}.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;background:#1e293b}
+.k-copy{color:var(--teal)}.k-open,.k-link,.k-macro{color:var(--mut)}.k-pivot{color:var(--cy)}.k-read{color:var(--runT)}.k-calc{color:#c4b5fd}.k-write{color:var(--teal)}.k-save{color:var(--okT)}
+.sv{font:12px ui-monospace,Consolas,monospace;white-space:nowrap}
 .hist{border-radius:14px;border:1px solid var(--line);overflow:hidden}
 .row{display:grid;grid-template-columns:64px 1fr auto;gap:2px 10px;padding:9px 12px;border-top:1px solid #16213a;background:var(--card);font-size:13px}
 .row:first-child{border-top:0}.row .t{font-family:ui-monospace,Consolas,monospace;color:var(--mut)}.row .f{grid-column:2/4;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -101,8 +109,8 @@ h2{font-size:15px;color:var(--teal);margin:20px 0 8px}
   </div>
   <div class="note" id="note"></div>
   <div class="grid" id="cards"></div>
-  <h2>ประวัติล่าสุด</h2>
-  <div class="hist" id="hist"></div>
+  <details class="sec" id="d-steps"><summary>ขั้นตอนการทำงาน <small id="s-steps"></small></summary><div class="hist" id="steps"></div></details>
+  <details class="sec" id="d-hist" open><summary>ประวัติล่าสุด <small id="s-hist"></small></summary><div class="hist" id="hist"></div></details>
   <div class="foot"><span id="upd"></span><button id="out">ออกจากระบบ</button></div>
  </div>
 </div>
@@ -234,10 +242,30 @@ h2{font-size:15px;color:var(--teal);margin:20px 0 8px}
       const rs = h.res === 'ok' ? '<span class="rs k-ok">สำเร็จ</span>' : h.res === 'error' ? '<span class="rs k-bad">ไม่สำเร็จ</span>' : '<span class="rs k-none">ข้าม</span>';
       return '<div class="row' + (h.res === 'error' ? ' er' : '') + '"><span class="t">' + tw(parse(h.end)) + '</span><span>' + esc(h.sys) + ' · ' + tm(h.dur) + ' · ' + esc(h.by) + '</span>' + rs + '<span class="f">' + esc(h.file) + '</span></div>';
     }).join('') || '<div class="row"><span></span><span>ยังไม่มีประวัติ</span></div>';
+    // ขั้นตอนการทำงาน
+    const KT = {copy: 'คัดลอก', open: 'เปิดไฟล์', link: 'เชื่อมลิงก์', pivot: 'หมุน Pivot', read: 'อ่านข้อมูล', calc: 'คำนวณสูตร', write: 'เขียนค่า', save: 'บันทึก', macro: 'มาโคร'};
+    const fs = (x) => x < 60 ? Math.round(x) + ' วิ' : Math.floor(x / 60) + ':' + pad(Math.floor(x % 60)) + ' นาที';
+    const pg = ST.prog, stepsEl = $('steps');
+    if (pg && pg.steps && pg.steps.length) {
+      const base = beat || new Date();
+      const cur = pg.steps.find((x) => x.state === 'run');
+      if (ST.busy && !stepsOpenedByUser && !$('d-steps').open) { $('d-steps').open = true; }
+      $('s-steps').textContent = cur ? '· กำลัง: ' + cur.label : '· รอบล่าสุด ' + pg.steps.length + ' ขั้น · จบ ' + tw(parse(pg.finished));
+      stepsEl.innerHTML = pg.steps.map((x, i) => {
+        const sec = x.state === 'run' ? Math.max(0, (Date.now() - (parse(x.start) || base).getTime()) / 1000) : x.sec;
+        const stt = x.state === 'run' ? '<span class="rs k-run">● กำลังทำ</span>' : x.state === 'error' ? '<span class="rs k-bad">✕</span>' : '<span class="rs k-ok">✓</span>';
+        return '<div class="st ' + x.state + '"><span class="n">' + (i + 1) + '</span><span><span class="tag k-' + esc(x.kind) + '">' + esc(KT[x.kind] || x.kind) + '</span>' + esc(x.label) + '</span>' + stt +
+          '<span class="m">' + esc(String(x.sys || '').replace(/^\d+\s/, '')) + ' · เริ่ม ' + (parse(x.start) ? pad(parse(x.start).getHours()) + ':' + pad(parse(x.start).getMinutes()) + ':' + pad(parse(x.start).getSeconds()) : '') + ' · <span class="sv">' + fs(sec) + '</span></span></div>';
+      }).join('');
+      const r = stepsEl.querySelector('.st.run'); if (r && $('d-steps').open && ST.busy) r.scrollIntoView({block: 'nearest'});
+    } else { $('s-steps').textContent = '· ยังไม่มี (เริ่มบันทึกตั้งแต่ V4.9)'; stepsEl.innerHTML = ''; }
+    $('s-hist').textContent = '· ' + (ST.history || []).length + ' รายการล่าสุด';
     $('upd').textContent = 'อัปเดตจากคอมล่าสุด ' + (beat ? tw(beat) + ':' + pad(beat.getSeconds()) : '—');
   }
   function left(d) { const m = Math.max(0, (d - new Date()) / 60000); return m >= 60 ? Math.floor(m / 60) + ' ชม. ' + Math.round(m % 60) + ' นาที' : Math.ceil(m) + ' นาที'; }
-  setInterval(() => { if (!$('scr-app').hidden) render(); }, 15000);
+  let stepsOpenedByUser = false;
+  $('d-steps').querySelector('summary').addEventListener('click', () => { stepsOpenedByUser = true; });
+  setInterval(() => { if (!$('scr-app').hidden) render(); }, 5000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
