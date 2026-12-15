@@ -205,10 +205,10 @@ h2{font-size:15px;color:var(--teal);margin:20px 0 8px}
     // hero
     const hero = $('hero'), ring = $('ring');
     if (ST.busy && ST.running) {
-      const r = ST.running, pct = r.avg > 0 ? Math.min(99, Math.round(100 * r.el / r.avg)) : 0;
+      const r = ST.running, pct = r.avg > 0 && r.el < r.avg ? Math.min(99, Math.round(100 * r.el / r.avg)) : 0;
       hero.className = 'hero run'; ring.style.setProperty('--p', pct || 25); ring.style.setProperty('--c', 'var(--cy)'); $('ring-t').textContent = pct ? pct + '%' : '…';
       $('h-big').textContent = 'กำลังหมุน Pivot' + (r.name ? ' · ' + r.name.replace(/^\d+\s/, '') : '');
-      $('h-sub').textContent = 'เริ่ม ' + tw(parse(r.start)) + ' · ผ่านไป ' + tm(r.el) + (r.avg > r.el ? ' · เหลือราว ' + tm(r.avg - r.el) : '');
+      $('h-sub').textContent = 'เริ่ม ' + tw(parse(r.start)) + ' · ผ่านไป ' + tm(r.el) + (r.avg > r.el ? ' · เหลือราว ' + tm(r.avg - r.el) : r.avg > 0 ? ' · นานกว่าปกติ (ปกติ ~' + tm(r.avg) + ') ยังทำงานอยู่' : '');
     } else if (ST.last) {
       const ok = ST.last.ok; hero.className = 'hero' + (ok ? '' : ' bad');
       ring.style.setProperty('--p', 100); ring.style.setProperty('--c', ok ? 'var(--ok)' : 'var(--bad)'); $('ring-t').textContent = ok ? '✓' : '✕';
@@ -219,7 +219,7 @@ h2{font-size:15px;color:var(--teal);margin:20px 0 8px}
     // cards
     $('cards').innerHTML = (ST.cards || []).map((c) => {
       const tg = c.target || 5; let chip, big, sub, bar, col, tgt;
-      if (c.state === 'run') { chip = '<span class="chip k-run">● กำลังหมุน</span>'; big = c.pct ? c.pct + '%' : tm(c.dur); sub = 'เริ่ม ' + tw(parse(c.start)) + ' · ผ่านไป ' + tm(c.dur); bar = c.pct || Math.min(100, 100 * c.dur / tg); col = 'var(--cy)'; tgt = 'เป้า ≤ ' + tg + ' นาที'; }
+      if (c.state === 'run') { chip = '<span class="chip k-run">● กำลังหมุน</span>'; big = c.pct ? c.pct + '%' : tm(c.dur); sub = 'เริ่ม ' + tw(parse(c.start)) + ' · ผ่านไป ' + tm(c.dur) + (!c.pct && c.avg && c.dur >= c.avg ? ' · <span style="color:var(--runT)">นานกว่าปกติ</span>' : ''); bar = c.pct || Math.min(100, 100 * c.dur / tg); col = 'var(--cy)'; tgt = 'เป้า ≤ ' + tg + ' นาที'; }
       else if (c.state === 'bad') { chip = '<span class="chip k-bad">✕ มีปัญหา</span>'; big = tw(parse(c.end)); sub = '<span style="color:var(--badT)">' + esc(c.err) + '</span>'; bar = 100; col = 'var(--bad)'; tgt = ''; }
       else if (c.state === 'ok') { const over = c.dur > tg; chip = '<span class="chip k-ok">✓ พร้อม</span>'; big = tw(parse(c.end)); sub = 'หมุนเสร็จ · ใช้ ' + tm(c.dur); bar = Math.min(100, 100 * c.dur / tg); col = over ? 'var(--run)' : 'var(--ok)'; tgt = over ? '<span style="color:var(--runT)">เกินเป้า (≤ ' + tg + ' นาที)</span>' : 'เป้า ≤ ' + tg + ' นาที ✓'; }
       else { chip = '<span class="chip k-none">ยังไม่มี</span>'; big = '—'; sub = 'ยังไม่เคยหมุน'; bar = 0; col = 'var(--ok)'; tgt = ''; }
