@@ -60,6 +60,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);text-shadow:0 0 6px rgba(255,31,61,.9)}
 .go span{display:block;font-weight:400;font-size:0.8rem;opacity:.8;text-shadow:none}
 .go:disabled{opacity:.35;box-shadow:none}
+.go.stop{background:#ffb020;color:#140a00;border-color:#ffb020;box-shadow:0 0 18px rgba(255,176,32,.45)}.go.stop span{color:#3a2400}
 .note{font-size:0.867rem;margin:-4px 0 12px;padding:9px 12px;display:none;border-left:3px solid}
 .note.show{display:block}.note.i{background:var(--cyB);color:var(--cyT);border-color:var(--red)}.note.w{background:var(--badB);color:var(--runT);border-color:var(--bad)}.note.e{background:var(--badB);color:var(--badT);border-color:var(--bad)}.note.o{background:var(--okB);color:var(--okT);border-color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -178,7 +179,7 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
   const tw = (d) => { if (!d) return '—'; const t = pad(d.getHours()) + ':' + pad(d.getMinutes()); const n = new Date(); return d.toDateString() === n.toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
   const tm = (m) => (!m || m < 1) ? '< 1 min' : Math.round(m) + ' min';
   const DOMAIN = 'honda-dls.app';
-  const WEB_VER = 'M3.2';
+  const WEB_VER = 'M3.3';
   document.querySelectorAll('.wv').forEach((e) => { e.textContent = WEB_VER; });
   // ปุ่มรีเฟรช: ล้างหน้าเก่าที่เครื่องจำไว้ → โหลดเวอร์ชันล่าสุด + สถานะล่าสุดจากคอม
   $('rf').addEventListener('click', async () => {
@@ -243,11 +244,22 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
       setTimeout(() => { if (cmdState && cmdState.id === id && cmdState.state === 'sent') note('w', 'PC has not picked up the command. It may be asleep or offline.'); }, 45000);
     } catch (e) { note('e', 'Cannot send command: ' + e.message); }
   }
-  $('go-all').addEventListener('click', () => send('', 'ALL (4 systems)'));
+  $('go-all').addEventListener('click', () => { if (ST && ST.busy) stopRun(); else send('', 'ALL (4 systems)'); });
+  // M3.3: STOP — PC closes only the Excel started by the stuck run (needs PC V5.4+)
+  async function stopRun() {
+    if (!online()) { note('w', 'PC is offline. Turn on the PC and Honda Control, then try again.'); return; }
+    if (!confirm('Stop the current run on the PC now?\n\nOnly the Excel started by this run is closed. Source files are not changed.')) return;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try {
+      await db.doc('control/command').set({id, cmd: 'stop', only: '', state: 'sent', atMs: Date.now(), by: me, at: firebase.firestore.FieldValue.serverTimestamp()});
+      note('i', 'Stop sent · waiting for PC (up to ~15 s)…');
+    } catch (e) { note('e', 'Cannot send command: ' + e.message); }
+  }
   function renderCmd() {
     const c = cmdState; if (!c || !c.ackAt) return;
     const age = (Date.now() - (Number(c.atMs) || 0)) / 60000; if (age > 30) return;
-    if (c.state === 'started') note('o', '✓ PC started refresh · ' + (c.only ? c.only : 'ALL'));
+    if (c.state === 'stopped') note('o', '■ PC stopped the run. You can start again.');
+    else if (c.state === 'started') note('o', '✓ PC started refresh · ' + (c.only ? c.only : 'ALL'));
     else if (c.state === 'busy') note('w', 'PC is busy with another run. This command was not started.');
     else if (c.state === 'expired') note('w', 'Command expired. Please try again.');
   }
@@ -279,7 +291,9 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
       $('h-big').textContent = ok ? '✓ ALL SYSTEMS READY' : '✕ ERRORS: ' + (ST.last.errors || []).length + '';
       $('h-sub').textContent = 'Last run finished ' + tw(parse(ST.last.finished));
     }
-    $('go-all').disabled = !on || ST.busy;
+    const stopM = !!ST.busy; const ga = $('go-all');
+    ga.disabled = !on; ga.classList.toggle('stop', stopM);
+    ga.innerHTML = stopM ? '■ STOP RUN<span>close this run\'s Excel on PC</span>' : '▶ REFRESH ALL<span>start on PC now · 4 systems</span>';
     // cards
     $('cards').innerHTML = (ST.cards || []).map((c) => {
       const tg = c.target || 5; let chip, big, sub, bar, col, tgt;
