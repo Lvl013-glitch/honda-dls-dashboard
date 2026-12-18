@@ -179,7 +179,7 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
   const tw = (d) => { if (!d) return '—'; const t = pad(d.getHours()) + ':' + pad(d.getMinutes()); const n = new Date(); return d.toDateString() === n.toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
   const tm = (m) => (!m || m < 1) ? '< 1 min' : Math.round(m) + ' min';
   const DOMAIN = 'honda-dls.app';
-  const WEB_VER = 'M3.4';
+  const WEB_VER = 'M3.5';
   document.querySelectorAll('.wv').forEach((e) => { e.textContent = WEB_VER; });
   // ปุ่มรีเฟรช: ล้างหน้าเก่าที่เครื่องจำไว้ → โหลดเวอร์ชันล่าสุด + สถานะล่าสุดจากคอม
   $('rf').addEventListener('click', async () => {
@@ -321,11 +321,19 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
       const cur = pg.steps.find((x) => x.state === 'run');
       if (ST.busy && !stepsOpenedByUser && !$('d-steps').open) { $('d-steps').open = true; }
       $('s-steps').textContent = cur ? '· NOW: ' + en(cur.label) : '· last run ' + pg.steps.length + ' steps · finished ' + tw(parse(pg.finished));
-      stepsEl.innerHTML = pg.steps.map((x, i) => [x, i]).reverse().map(([x, i]) => {   // M3.4: newest first
-        const sec = x.state === 'run' ? Math.max(0, (Date.now() - (parse(x.start) || base).getTime()) / 1000) : x.sec;
-        const stt = x.state === 'run' ? '<span class="rs k-run">● RUNNING</span>' : x.state === 'error' ? '<span class="rs k-bad">✕</span>' : '<span class="rs k-ok">✓</span>';
+      // M3.5: RUNNING first (progress % low → high), then newest → oldest by date/time
+      const rows = pg.steps.map((x, i) => {
+        const run = x.state === 'run' && ST.busy;
+        const sec = run ? Math.max(0, (Date.now() - (parse(x.start) || base).getTime()) / 1000) : x.sec;
+        const pc = run ? (x.est > 0 ? Math.min(99, 100 * sec / x.est) : 0) : -1;
+        return {x, i, run, sec, pc, t: String(x.start || '')};
+      });
+      rows.sort((a, b) => (a.run !== b.run) ? (a.run ? -1 : 1) : a.run ? (a.pc - b.pc) : (b.t.localeCompare(a.t) || b.i - a.i));
+      stepsEl.innerHTML = rows.map(({x, i, run, sec, pc}) => {
+        const pcs = run ? (x.est > 0 ? Math.round(pc) + '%' : '…') : (x.state === 'error' || x.state === 'run' ? '—' : '100%');
+        const stt = run ? '<span class="rs k-run">● ' + pcs + '</span>' : x.state === 'error' || x.state === 'run' ? '<span class="rs k-bad">✕</span>' : '<span class="rs k-ok">✓</span>';
         return '<div class="st ' + x.state + '"><span class="n">' + (i + 1) + '</span><span><span class="tag k-' + esc(x.kind) + '">' + esc(KT[x.kind] || x.kind) + '</span>' + esc(en(x.label)) + '</span>' + stt +
-          '<span class="m">' + esc(en(String(x.sys || '').replace(/^\d+\s/, ''))) + ' · start ' + (parse(x.start) ? pad(parse(x.start).getHours()) + ':' + pad(parse(x.start).getMinutes()) + ':' + pad(parse(x.start).getSeconds()) : '') + ' · <span class="sv">' + fs(sec) + '</span></span></div>';
+          '<span class="m">' + esc(en(String(x.sys || '').replace(/^\d+\s/, ''))) + ' · start ' + (parse(x.start) ? pad(parse(x.start).getDate()) + '/' + pad(parse(x.start).getMonth() + 1) + ' ' + pad(parse(x.start).getHours()) + ':' + pad(parse(x.start).getMinutes()) + ':' + pad(parse(x.start).getSeconds()) : '') + ' · <span class="sv">' + fs(sec) + '</span></span></div>';
       }).join('');
       stepsEl.scrollTop = 0;
     } else { $('s-steps').textContent = '· no data yet'; stepsEl.innerHTML = ''; }
