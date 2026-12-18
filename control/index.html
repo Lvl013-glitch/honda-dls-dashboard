@@ -179,7 +179,7 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
   const tw = (d) => { if (!d) return '—'; const t = pad(d.getHours()) + ':' + pad(d.getMinutes()); const n = new Date(); return d.toDateString() === n.toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
   const tm = (m) => (!m || m < 1) ? '< 1 min' : Math.round(m) + ' min';
   const DOMAIN = 'honda-dls.app';
-  const WEB_VER = 'M3.3';
+  const WEB_VER = 'M3.4';
   document.querySelectorAll('.wv').forEach((e) => { e.textContent = WEB_VER; });
   // ปุ่มรีเฟรช: ล้างหน้าเก่าที่เครื่องจำไว้ → โหลดเวอร์ชันล่าสุด + สถานะล่าสุดจากคอม
   $('rf').addEventListener('click', async () => {
@@ -321,13 +321,13 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
       const cur = pg.steps.find((x) => x.state === 'run');
       if (ST.busy && !stepsOpenedByUser && !$('d-steps').open) { $('d-steps').open = true; }
       $('s-steps').textContent = cur ? '· NOW: ' + en(cur.label) : '· last run ' + pg.steps.length + ' steps · finished ' + tw(parse(pg.finished));
-      stepsEl.innerHTML = pg.steps.map((x, i) => {
+      stepsEl.innerHTML = pg.steps.map((x, i) => [x, i]).reverse().map(([x, i]) => {   // M3.4: newest first
         const sec = x.state === 'run' ? Math.max(0, (Date.now() - (parse(x.start) || base).getTime()) / 1000) : x.sec;
         const stt = x.state === 'run' ? '<span class="rs k-run">● RUNNING</span>' : x.state === 'error' ? '<span class="rs k-bad">✕</span>' : '<span class="rs k-ok">✓</span>';
         return '<div class="st ' + x.state + '"><span class="n">' + (i + 1) + '</span><span><span class="tag k-' + esc(x.kind) + '">' + esc(KT[x.kind] || x.kind) + '</span>' + esc(en(x.label)) + '</span>' + stt +
           '<span class="m">' + esc(en(String(x.sys || '').replace(/^\d+\s/, ''))) + ' · start ' + (parse(x.start) ? pad(parse(x.start).getHours()) + ':' + pad(parse(x.start).getMinutes()) + ':' + pad(parse(x.start).getSeconds()) : '') + ' · <span class="sv">' + fs(sec) + '</span></span></div>';
       }).join('');
-      const r = stepsEl.querySelector('.st.run'); if (r && $('d-steps').open && ST.busy) r.scrollIntoView({block: 'nearest'});
+      stepsEl.scrollTop = 0;
     } else { $('s-steps').textContent = '· no data yet'; stepsEl.innerHTML = ''; }
     $('s-hist').textContent = '· ' + (ST.history || []).length + ' recent runs';
     $('upd').textContent = 'Last update from PC ' + (beat ? tw(beat) + ':' + pad(beat.getSeconds()) : '—');
