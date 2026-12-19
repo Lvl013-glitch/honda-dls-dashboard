@@ -114,8 +114,10 @@ body{overflow-x:hidden;font-variant-numeric:tabular-nums}
 .bar2>*{min-width:0}.pc{max-width:100%}.pc span{overflow-wrap:anywhere}.rf{white-space:nowrap;margin-left:auto}
 .ht{min-width:min(100%,12rem)}.ht b,.ht div{overflow-wrap:anywhere}
 .go{min-width:min(100%,13rem);max-width:100%;white-space:nowrap;overflow:hidden}
-.grid{grid-template-columns:minmax(0,1fr)}@media(min-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1000px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.grid{grid-template-columns:minmax(0,1fr)}@media(min-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1000px){.grid{grid-template-columns:repeat(var(--nc,4),minmax(0,1fr))}}
 .top{min-width:0}.nm{min-width:0;white-space:nowrap;overflow:hidden}.chip{flex:none}
+/* M3.6: 5 cards side by side — chip drops to its own line so the name keeps full size */
+.grid.n5 .top{flex-wrap:wrap;row-gap:6px}.grid.n5 .chip{margin-left:0;order:3;flex-basis:100%;text-align:center}.grid.n5 .nm{flex:1}
 .big{white-space:nowrap;overflow:hidden}.sub{overflow-wrap:anywhere}
 .one{white-space:nowrap;overflow:hidden}
 .row>span,.st>span{min-width:0;overflow-wrap:anywhere}
@@ -153,7 +155,7 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
   <div class="hero frame" id="hero"><div class="scan"></div>
     <div class="ring" id="ring"><b id="ring-t">–</b></div>
     <div class="ht"><b id="h-big">Reading status…</b><div id="h-sub"></div></div>
-    <button class="go" id="go-all">▶ REFRESH ALL<span>start on PC now · 4 systems</span></button>
+    <button class="go" id="go-all">▶ REFRESH ALL<span>start on PC now · all systems</span></button>
   </div>
   <div class="note" id="note"></div>
   <div class="grid" id="cards"></div>
@@ -179,7 +181,7 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
   const tw = (d) => { if (!d) return '—'; const t = pad(d.getHours()) + ':' + pad(d.getMinutes()); const n = new Date(); return d.toDateString() === n.toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
   const tm = (m) => (!m || m < 1) ? '< 1 min' : Math.round(m) + ' min';
   const DOMAIN = 'honda-dls.app';
-  const WEB_VER = 'M3.5';
+  const WEB_VER = 'M3.6';
   document.querySelectorAll('.wv').forEach((e) => { e.textContent = WEB_VER; });
   // ปุ่มรีเฟรช: ล้างหน้าเก่าที่เครื่องจำไว้ → โหลดเวอร์ชันล่าสุด + สถานะล่าสุดจากคอม
   $('rf').addEventListener('click', async () => {
@@ -244,7 +246,7 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
       setTimeout(() => { if (cmdState && cmdState.id === id && cmdState.state === 'sent') note('w', 'PC has not picked up the command. It may be asleep or offline.'); }, 45000);
     } catch (e) { note('e', 'Cannot send command: ' + e.message); }
   }
-  $('go-all').addEventListener('click', () => { if (ST && ST.busy) stopRun(); else send('', 'ALL (4 systems)'); });
+  $('go-all').addEventListener('click', () => { if (ST && ST.busy) stopRun(); else send('', 'ALL systems'); });
   // M3.3: STOP — PC closes only the Excel started by the stuck run (needs PC V5.4+)
   async function stopRun() {
     if (!online()) { note('w', 'PC is offline. Turn on the PC and Honda Control, then try again.'); return; }
@@ -293,8 +295,10 @@ details.sec>summary{min-width:0;flex-wrap:wrap}details.sec>summary small{min-wid
     }
     const stopM = !!ST.busy; const ga = $('go-all');
     ga.disabled = !on; ga.classList.toggle('stop', stopM);
-    ga.innerHTML = stopM ? '■ STOP RUN<span>close this run\'s Excel on PC</span>' : '▶ REFRESH ALL<span>start on PC now · 4 systems</span>';
+    ga.innerHTML = stopM ? '■ STOP RUN<span>close this run\'s Excel on PC</span>' : '▶ REFRESH ALL<span>start on PC now · all systems</span>';
     // cards
+    $('cards').style.setProperty('--nc', String(Math.max(1, (ST.cards || []).length || 4)));   // M3.6: 4 or 5 systems
+    $('cards').classList.toggle('n5', (ST.cards || []).length >= 5 && innerWidth >= 1000);
     $('cards').innerHTML = (ST.cards || []).map((c) => {
       const tg = c.target || 5; let chip, big, sub, bar, col, tgt;
       if (c.state === 'run') { chip = '<span class="chip k-run">● RUNNING</span>'; big = c.pct ? c.pct + '%' : tm(c.dur); sub = 'Started ' + tw(parse(c.start)) + ' · elapsed ' + tm(c.dur) + (!c.pct && c.avg && c.dur >= c.avg ? ' · <span style="color:var(--runT)">longer than usual</span>' : ''); bar = c.pct || Math.min(100, 100 * c.dur / tg); col = 'var(--red)'; tgt = 'Target ≤ ' + tg + ' min'; }
