@@ -390,3 +390,18 @@ html,body{background:#fff!important;color:#141413}
 .t6exc,.dx-table.t6 td.t6exc{color:#c0392b}.dx-table.t6 td.t6exc{background:color-mix(in srgb,#c0392b 7%,#fff)}
 .t6lack,.dx-table.t6 td.t6lack{color:#1d4ed8}.dx-table.t6 td.t6lack{background:color-mix(in srgb,#1d4ed8 7%,#fff)}
 .dx-kpi.t6kover .dx-kv{color:#c0392b}.dx-kpi.t6kshort .dx-kv{color:#1d4ed8}
+
+/* Install on iPad / iPhone: where Share → Add to Home Screen is */
+.dx-coach{position:fixed;inset:0;z-index:70;background:color-mix(in srgb,#000 45%,transparent);display:flex;justify-content:center;padding:16px}
+.dx-coach[hidden],.dx-done[hidden]{display:none}
+.dx-coach-t{align-items:flex-start;padding-top:64px}
+.dx-coach-b{align-items:flex-end;padding-bottom:72px}
+.dx-coachc{background:var(--color-bg);color:var(--color-fg);max-width:380px;width:100%;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent)}
+.dx-coacht{margin:0;font-weight:700;font-size:16px}
+.dx-coachl{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
+.dx-share{display:inline-flex;vertical-align:-4px;color:#0a84ff}
+.dx-coacha{position:fixed;font-size:34px;color:#fff;text-shadow:0 2px 8px #000;animation:dxbob 1s ease-in-out infinite alternate}
+.dx-coach-t .dx-coacha{top:6px;right:110px}
+.dx-coach-b .dx-coacha{bottom:10px;left:50%;transform:translateX(-50%)}
+@keyframes dxbob{to{translate:0 8px}}
+.dx-done{margin:0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#1a7f37 12%,var(--color-bg));border:1px solid #1a7f37;font-size:13px;line-height:1.5}

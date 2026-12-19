@@ -429,11 +429,37 @@ let installEvt = window.__dlsBip || null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const b = document.getElementById('btn-install-now'); if (b) b.hidden = false; });
 const ua = navigator.userAgent || '';
 const os = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'windows';
-const openSheet = (open) => { if (!sheet) return; sheet.hidden = !open; if (open) { sheet.querySelectorAll('.dx-os').forEach((d) => d.classList.toggle('dx-mine', d.dataset.os === os)); const c = document.getElementById('btn-install-close'); if (c) c.focus(); } else { const b = document.getElementById('btn-install'); if (b) b.focus(); } };
+const openSheet = (open, mode) => { if (!sheet) return; sheet.hidden = !open; const ins = document.getElementById('install-done'); if (ins) ins.hidden = mode !== 'installed'; if (open) { sheet.querySelectorAll('.dx-os').forEach((d) => d.classList.toggle('dx-mine', d.dataset.os === os)); const c = document.getElementById('btn-install-close'); if (c) c.focus(); } else { const b = document.getElementById('btn-install'); if (b) b.focus(); } };
 const onClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-// On a computer or Android with Chrome or Edge, Install goes straight to the browser's own install prompt; elsewhere it shows the steps.
+// On a computer or Android with Chrome or Edge, Install goes straight to the browser's own install prompt.
+// iPad / iPhone have no install prompt any page can open: Install shows where Share → Add to Home Screen is.
 const promptInstall = () => { if (!installEvt) return false; const e = installEvt; e.prompt(); const done = (c) => { installEvt = null; const n = document.getElementById('btn-install-now'); if (n) n.hidden = true; if (c && c.outcome === 'accepted') { const i = document.getElementById('btn-install'); if (i) i.hidden = true; } }; (e.userChoice || Promise.resolve()).then(done, () => done()); return true; };
-onClick('btn-install', () => { if (!promptInstall()) openSheet(true); });
+const isPhone = /iPhone|iPod/.test(ua);
+const iosCoach = () => {
+  let c = document.getElementById('ios-coach');
+  if (!c) {
+    c = document.createElement('div'); c.id = 'ios-coach'; c.className = 'dx-coach ' + (isPhone ? 'dx-coach-b' : 'dx-coach-t'); c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', 'Add to Home Screen');
+    c.innerHTML = '<div class="dx-coachc"><p class="dx-coacht">Add to Home Screen</p><ol class="dx-coachl"><li>Tap <b>Share</b> <span class="dx-share" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v9h14v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> ' + (isPhone ? 'at the bottom of Safari' : 'at the top right of Safari') + '.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The icon opens the dashboard full screen.</li></ol><button type="button" class="dx-act dx-primary" data-coach-close>OK</button></div><div class="dx-coacha" aria-hidden="true">' + (isPhone ? '⬇' : '⬆') + '</div>';
+    c.addEventListener('click', (e) => { if (e.target === c || e.target.closest('[data-coach-close]')) c.hidden = true; });
+    document.body.appendChild(c);
+  }
+  c.hidden = false; const b = c.querySelector('[data-coach-close]'); if (b) b.focus();
+};
+const installedAlready = async () => { try { const a = navigator.getInstalledRelatedApps ? await navigator.getInstalledRelatedApps() : []; return a.length > 0; } catch (e) { return false; } };
+const waitPrompt = (ms) => new Promise((res) => { if (installEvt) return res(true); const t = setTimeout(() => res(false), ms); window.addEventListener('beforeinstallprompt', () => { clearTimeout(t); setTimeout(() => res(true), 0); }, {once: true}); });
+let installBusy = false;
+onClick('btn-install', async () => {
+  if (promptInstall()) return;
+  if (os === 'ios') { iosCoach(); return; }
+  if (installBusy) return; installBusy = true;
+  const btn = document.getElementById('btn-install'), lab = btn && btn.innerHTML;
+  if (btn) btn.innerHTML = '<span aria-hidden="true">⤓</span> Installing…';
+  try {
+    if (await installedAlready()) { openSheet(true, 'installed'); return; }
+    if (await waitPrompt(3000) && promptInstall()) return;
+    openSheet(true);
+  } finally { if (btn) btn.innerHTML = lab; installBusy = false; }
+});
 // Opened as the installed app already: no Install button.
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const hideInstall = () => { const i = document.getElementById('btn-install'); if (i && standalone()) i.hidden = true; };
